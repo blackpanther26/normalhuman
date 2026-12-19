@@ -1,6 +1,8 @@
 # Static deployment on Vercel Hobby
 
-NormalHuman is a personal guest-mail demo. The historical normalhuman-two.vercel.app address returned 404 on 19 December 2026. This does not establish domain ownership or availability. Use the production domain shown by Vercel after deploying.
+NormalHuman is a personal guest-mail demo. On 19 December 2026, the original [production domain](https://normalhuman-two.vercel.app/) was restored on the existing NormalHuman Hobby project. Commit 1b7a235 was deployed from restore/guest-mail via the CLI. All 12 anonymous production browser tests passed, and the homepage matched the local HTML byte for byte.
+
+**Release caution.** The project is still linked to GitHub main, which contained the historical connected application at release time. A future successful main deployment could supersede this build. Review and integrate the restoration branch before deploying main again. Keep the static packaging and security headers in the release workflow.
 
 ## Cost and configuration
 

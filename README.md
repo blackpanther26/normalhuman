@@ -1,5 +1,7 @@
 # NormalHuman
 
+[Open NormalHuman](https://normalhuman-two.vercel.app/) · Vercel Hobby · Guest mode
+
 Explore a simulated inbox without signing in. Both `/` and `/mail/` open the same guest workspace. Switch between Alex and Field Studio using the account menu. **Simulate send only adds a message in this browser.** Use sample text, especially on shared devices.
 
 - Read threaded conversations, filter unread, search within a folder or use All mail. Combine words with `is:starred` and `is:unread`.
