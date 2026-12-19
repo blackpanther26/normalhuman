@@ -10,7 +10,7 @@ Target recurring infrastructure cost is ₹0 within [Vercel Hobby](https://verce
 
 ## Publish
 
-Use the restored checkout with Node 22.14+, npm and Chrome. The [static export](https://nextjs.org/docs/app/guides/static-exports) is in out/. The build also generates a [Build Output API v3](https://vercel.com/docs/build-output-api/configuration) package in .vercel/output/ containing only static files, routes and response headers. Rebuilding replaces that generated package. Never upload the old checkout or .env.
+Use the restored checkout with Node.js 26.x, npm and Chrome. The [static export](https://nextjs.org/docs/app/guides/static-exports) is in out/. The build also generates a [Build Output API v3](https://vercel.com/docs/build-output-api/configuration) package in .vercel/output/ containing only static files, routes and response headers. Rebuilding replaces that generated package. Never upload the old checkout or .env.
 
 ```sh
 npm ci

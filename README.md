@@ -12,7 +12,7 @@ Explore a simulated inbox without signing in. Both `/` and `/mail/` open the sam
 
 ## Local setup
 
-Use Node 22.14+ with npm and a modern browser. No .env, database, provider API keys or paid services are needed.
+Use Node.js 26.x with npm and a modern browser. No .env, database, provider API keys or paid services are needed.
 
 ```sh
 npm ci
