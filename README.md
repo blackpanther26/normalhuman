@@ -1,76 +1,35 @@
-# 📧 NormalHuman: AI-Powered Email Client
+# NormalHuman
 
-## 🌟 Overview
+Explore a simulated inbox without signing in. Both `/` and `/mail/` open the same guest workspace. Switch between Alex and Field Studio using the account menu. **Simulate send only adds a message in this browser.** Use sample text, especially on shared devices.
 
-NormalHuman is an email client that integrates AI technologies to revolutionize your email experience. By leveraging the Gemini API, the application provides intelligent email assistance without compromising your data privacy by sending emails to external services.
+- Read threaded conversations, filter unread, search within a folder or use All mail. Combine words with `is:starred` and `is:unread`.
+- Star, label, archive to Done, mute, snooze for an hour, trash and restore.
+- Save rich-text drafts, reply, add Cc recipients and review writing suggestions. Ask your inbox links to matching sources. An available on-device model is optional. Local rules work without a model.
+- Switch themes and resize desktop panes. On mobile, open Folders for navigation. Ctrl/⌘ K opens commands. G then I, D or S changes folders. Ctrl/⌘ J requests autocomplete in the editor.
+- Reset guest replaces both synthetic mailboxes in this browser. The theme is stored separately.
 
-## 🚀 Key Features
+## Local setup
 
-- **AI-Powered Email Assistance**
+Use Node 22.14+ with npm and a modern browser. No .env, database, provider API keys or paid services are needed.
 
-  - Autocomplete emails using AI
-  - Generate intelligent email responses with Gemini API
-  - Enhance productivity with writing suggestions
-
-- **Comprehensive Email Management**
-
-  - Send and receive emails effortlessly
-  - Advanced email search functionality
-  - Multi-account support
-
-- **User Experience**
-  - Dark/Light theme toggle
-  - Secure authentication
-  - Intuitive and responsive design
-
-## 🛠 Frameworks used
-
-Next.js, Prisma, Tailwind CSS, Gemini API, TypeScript , Aurinko, Clerk
-
-## 📦 Prerequisites
-
-Before you begin, ensure you have the following installed:
-
-- Node.js (v18+ recommended)
-- npm or Yarn
-- Git
-
-## 🔧 Installation
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/blackpanther26/normalhuman
-cd normalhuman
-```
-
-### 2. Install Dependencies
-
-```bash
-npm install
-# or
-yarn install
-```
-
-### 3. Environment Configuration
-
-Create a `.env` file in the root directory and add the environment variables from the `.env.example` file.
-
-### 4. Database Setup
-
-```bash
-npx prisma generate
-npx prisma migrate dev
-```
-
-### 5. Run the Development Server
-
-```bash
+```sh
+npm ci
 npm run dev
-# or
-yarn dev
 ```
 
-# Deployment
+Open http://localhost:3000. Stop dev before building. For the production package and browser tests, run the following from the repository root.
 
-The application is deployed on Vercel : [NormalHuman](https://normalhuman-two.vercel.app/)
+```sh
+npm run check
+npm run build
+npm test
+npm start
+```
+
+Tests use installed Google Chrome by default. Alternatively run `npx playwright install chromium` and `PW_BROWSER=chromium npm test`. The production preview binds to http://127.0.0.1:3000. Browser data is separate for each origin.
+
+## Stack and public deployment
+
+Next.js 16 App Router, React 19, strict TypeScript, Tailwind, Radix, Tiptap, Zod and localStorage. The export runs entirely in the browser. Follow the [Vercel Hobby steps](docs/DEPLOYMENT.md) to publish the static package and verify an anonymous session. The former connected client remains available in Git at 6fc60b3. Its credentials do not enable live mail in this build.
+
+[Audit](docs/AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) · [Code guide](docs/CODEBASE_GUIDE.md) · [AI features](docs/AI_FEATURES.md) · [Interview prep](docs/INTERVIEW_PREP.md)

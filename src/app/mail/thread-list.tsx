@@ -1,117 +1,140 @@
-"use client";
-import { Badge } from "@/components/ui/badge";
-import useThreads from "@/hooks/use-threads";
-import { cn } from "@/lib/utils";
-import { format, formatDistanceToNow } from "date-fns";
-import DOMPurify from "dompurify";
-import React from "react";
-
-const ThreadList = () => {
-  const { threads, threadId, setThreadId } = useThreads();
-  const groupedThreads = threads?.reduce(
-    (acc, thread) => {
-      const date = format(thread.emails[0]?.sentAt ?? new Date(), "yyyy-MM-dd");
-      if (!acc[date]) {
-        acc[date] = [];
-      }
-      acc[date].push(thread);
-      return acc;
-    },
-    {} as Record<string, typeof threads>,
-  );
-
+import { Inbox, Search, Star, X, Menu, PenLine } from "lucide-react";
+import { last, name, type Thread } from "@/lib/mail";
+import { date, time, IconButton, Avatar } from "./common";
+export default function ThreadList({
+  items,
+  selected,
+  open,
+  folder,
+  query,
+  search,
+  unread,
+  toggle,
+  menu,
+  compose,
+}: {
+  items: Thread[];
+  selected?: string;
+  open: (t: Thread) => void;
+  folder: string;
+  query: string;
+  search: (q: string) => void;
+  unread: boolean;
+  toggle: () => void;
+  menu: () => void;
+  compose: () => void;
+}) {
+  const today = new Date().toDateString();
   return (
-    <div className="max-h-[calc(100vh-120px)] max-w-full overflow-y-scroll">
-      <div className="flex flex-col gap-2 p-4 pt-0">
-        {Object.entries(groupedThreads ?? {}).map(([date, threads]) => {
+    <section className="list panel" aria-label="Conversations">
+      <header className="bar">
+        <span className="mobile">
+          <IconButton title="Folders" action={menu}>
+            <Menu />
+          </IconButton>
+        </span>
+        <h1 className="mr-auto truncate text-xl font-semibold">
+          {folder.replace(/^#/, "")}
+        </h1>
+        <small className="mobile mr-2 text-muted-foreground">Guest</small>
+        <button
+          aria-pressed={unread}
+          className={"filter " + (unread ? "selected" : "")}
+          onClick={toggle}
+        >
+          Unread
+        </button>
+        <span className="mobile">
+          <IconButton title="Compose" action={compose}>
+            <PenLine />
+          </IconButton>
+        </span>
+      </header>
+      <label className="search">
+        <Search />
+        <input
+          aria-label="Search mail"
+          placeholder="Search this folder…"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        {query && (
+          <button aria-label="Clear search" onClick={() => search("")}>
+            <X />
+          </button>
+        )}
+      </label>
+      <div className="min-h-0 overflow-y-auto pb-4">
+        {!items.length && (
+          <div className="empty">
+            <Inbox />
+            <p>
+              {query || unread
+                ? "No matches in this folder"
+                : "This folder is empty"}
+            </p>
+            {(query || unread) && (
+              <button
+                className="underline"
+                onClick={() => {
+                  search("");
+                  if (unread) toggle();
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
+        {items.map((t, i) => {
+          const m = last(t),
+            at = new Date(m.at).toDateString();
+          const sender = t.messages.findLast((m) => m.from !== t.account)?.from;
+          const address = folder === "Sent" || !sender ? m.to : sender;
           return (
-            <React.Fragment key={date}>
-              <div className="mt-4 text-xs font-medium text-muted-foreground first:mt-0">
-                {format(new Date(date), "MMMM d, yyyy")}
-              </div>
-              {threads.map((thread) => {
-                return (
-                  <button
-                    onClick={() => setThreadId(thread.id)}
-                    key={thread.id}
-                    className={cn(
-                      "relative flex flex-col items-start gap-2 rounded-lg border p-3 text-left text-sm transition-all",
-                      thread.id === threadId && "bg-accent",
+            <div key={t.id}>
+              {(!i ||
+                new Date(last(items[i - 1]!).at).toDateString() !== at) && (
+                <h2 className="caption px-5 pb-2 pt-4">
+                  {at === today ? "Today" : date(m.at)}
+                </h2>
+              )}
+              <button
+                aria-current={selected === t.id}
+                className={"row " + (selected === t.id ? "chosen" : "")}
+                onClick={() => open(t)}
+              >
+                <Avatar address={address || "Draft"} />
+                <span className="min-w-0 flex-1 space-y-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-semibold">
+                      {t.draft && (
+                        <span className="text-rose-600">Draft · </span>
+                      )}
+                      {address ? name(address) : "No recipient"}
+                    </span>
+                    {t.unread && <span className="dot" aria-label="Unread" />}
+                    <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
+                      {time(m.at)}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">
+                      {t.subject || "(No subject)"}
+                    </span>
+                    {t.star && (
+                      <Star className="ml-auto size-3.5 fill-amber-400 text-amber-500" />
                     )}
-                  >
-                    <div className="flex w-full flex-col gap-2">
-                      <div className="flex items-center">
-                        <div className="flex items-center gap-2">
-                          <div className="font-semibold">
-                            {thread.emails.at(-1)?.from.name ||
-                              thread.emails.at(-1)?.from.address ||
-                              "Unknown"}
-                          </div>
-                        </div>
-                        <div className={cn("ml-auto text-xs")}>
-                          {formatDistanceToNow(
-                            thread.emails.at(-1)?.sentAt ?? new Date(),
-                            { addSuffix: true },
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-xs font-medium">
-                        {thread.subject}
-                      </div>
-                    </div>
-                    <div
-                      className="line-clamp-2 text-xs text-muted-foreground"
-                      dangerouslySetInnerHTML={{
-                        __html: DOMPurify.sanitize(
-                          thread.emails.at(-1)?.bodySnippet ?? "",
-                          {
-                            USE_PROFILES: { html: true },
-                          },
-                        ),
-                      }}
-                    ></div>
-                    {thread.emails[0]?.sysLabels.length && (
-                      <div className="item-center flex gap-2">
-                        {thread.emails[0].sysLabels.map((label) => (
-                          <Badge
-                            key={label}
-                            variant={getBadgeVariantFromLabel(label)}
-                          >
-                            {label}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </React.Fragment>
+                  </span>
+                  <span className="line-clamp-2 text-[13px] text-muted-foreground">
+                    {m.text || "Empty draft"}
+                  </span>
+                </span>
+              </button>
+            </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
-};
-
-function getBadgeVariantFromLabel(
-  label: string,
-): "default" | "secondary" | "destructive" | "outline" | null | undefined {
-  const lowerLabel = label.toLowerCase();
-
-  switch (lowerLabel) {
-    case "work":
-      return "default";
-    case "important":
-      return "outline";
-    case "urgent":
-      return "destructive";
-    case "personal":
-      return "default";
-    case "spam":
-      return "destructive";
-    default:
-      return "secondary";
-  }
 }
-
-export default ThreadList;
