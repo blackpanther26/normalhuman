@@ -23,14 +23,13 @@ export function useGmailSession(clientId: string, withAI: boolean) {
       restoring = false,
     ) => {
       const { token, until, proof } = grant;
-      const expire = () => {
+      const api = new Gmail(token, until, () => {
         if (attempt !== generation.current) return;
-        api.close();
+        clearTimeout(timer.current);
         void forget();
         lock(true);
         setError("Gmail authorization expired. Reconnect to continue.");
-      };
-      const api = new Gmail(token, until, expire);
+      });
       try {
         const profile = await api.profile();
         if (attempt !== generation.current) {
@@ -70,7 +69,7 @@ export function useGmailSession(clientId: string, withAI: boolean) {
         }
         clearTimeout(timer.current);
         timer.current = window.setTimeout(
-          expire,
+          () => api.expire(),
           Math.max(0, until - Date.now() - 15000),
         );
         setSession({ api, profile, proof });

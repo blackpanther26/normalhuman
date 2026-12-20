@@ -1,8 +1,6 @@
 import { openDB } from "idb";
 
-// Encrypt the Gmail token and optional AI proof together for this tab.
-// Only this tab has the ciphertext. The non-exportable key is shared per account
-// so sign-out can also invalidate a suspended tab's saved session.
+// Deleting the account key also signs out suspended tabs.
 const slot = "normalhuman.gmail.session.v1";
 type Saved = {
   email: string;

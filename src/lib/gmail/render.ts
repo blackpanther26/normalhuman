@@ -2,7 +2,6 @@ import DOMPurify from "dompurify";
 import type { FilePart } from "./types";
 import { address, resolveImage, imageSources, type Source } from "./resources";
 
-// Keep typography and table layout. Drop resource-loading and overlay properties.
 const properties =
   /^(?:background-color|color|border(?:-(?:top|right|bottom|left))?(?:-(?:width|color|style|radius))?|border-(?:collapse|spacing)|padding(?:-(?:top|right|bottom|left))?|margin(?:-(?:top|right|bottom|left))?|font(?:-(?:family|size|style|weight|variant))?|text-(?:align|decoration|transform|indent)|letter-spacing|line-height|vertical-align|white-space|word-break|overflow-wrap|display|width|height|max-width|max-height|box-sizing|table-layout|list-style-type|direction)$/;
 function cleanStyle(style: CSSStyleDeclaration) {

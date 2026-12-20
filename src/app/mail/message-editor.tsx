@@ -48,7 +48,6 @@ export function MessageEditor({ editor }: { editor: Editor | null }) {
   );
 }
 
-// Apply generated content as literal text, including any HTML-like strings.
 export function replaceDraft(editor: Editor, text: string) {
   // One Undo restores the original body, even after a fast response.
   editor.view.dispatch(closeHistory(editor.state.tr));

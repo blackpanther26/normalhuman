@@ -1,9 +1,8 @@
 import { useState } from "react";
 import type { RequestAI } from "../ai/job";
-import { type Result } from "@/lib/assist";
+import type { Suggestion } from "@/app/mail/writing-tools";
 import type { Letter } from "@/lib/gmail/types";
 const draftLimit = 2000;
-type Suggestion = Result & { action: "insert" | "replace" | "append" };
 export function useSuggestions(
   letter: Letter,
   context: string,
@@ -55,7 +54,6 @@ export function useSuggestions(
           /^[\p{L}\p{N}]/u.test(result.text)
         )
           result = { ...result, text: " " + result.text };
-        // A partial excerpt must never replace the full message.
         const partial =
           letter.text.length > draftLimit ||
           letter.text.includes("---------- Forwarded message ----------");
@@ -65,5 +63,11 @@ export function useSuggestions(
       },
     });
   }
-  return { instructions, setInstructions, result, setResult, suggest };
+  return {
+    instructions,
+    setInstructions,
+    result,
+    clear: () => setResult(undefined),
+    suggest,
+  };
 }

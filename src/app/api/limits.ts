@@ -1,4 +1,4 @@
-// Rolling limits are local to one server instance. Discard inactive accounts.
+// Counters are per server instance.
 export function createLimits(clock = Date.now) {
   const users = new Map<string, number[]>();
   let daily: number[] = [];

@@ -1,4 +1,3 @@
-/* Keep selection outlines away from the list dividers and pagination. */
 .message-list {
   min-height: 0;
   flex: 1;

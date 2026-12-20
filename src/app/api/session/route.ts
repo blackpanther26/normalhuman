@@ -52,7 +52,6 @@ export async function POST(req: Request) {
       email,
       Math.min(tokens.expiry_date, user.exp * 1000),
     );
-    // Never return Google's ID or refresh token, or persist credentials on the server.
     return Response.json(
       { token: tokens.access_token, email, ...session },
       { headers },

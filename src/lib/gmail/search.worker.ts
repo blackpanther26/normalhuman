@@ -1,103 +1,40 @@
 import { vectors as embed, resetModel } from "./embeddings";
-import { create, insert, remove, search } from "@orama/orama";
-import { openDB, type IDBPDatabase } from "idb";
-import { indexLimit, type Command, type EventData, type Row } from "./index";
+import type { Command, EventData } from "./index";
+import { SearchCache } from "./search-cache";
+import { SearchIndex } from "./search-index";
+
+const index = new SearchIndex();
+const cache = new SearchCache();
+let cursor: string | undefined;
+let status = "Keyword search ready";
+
 const post = (e: EventData) => self.postMessage(e);
-const schema = {
-  subject: "string",
-  body: "string",
-  from: "string",
-  to: "string",
-  unread: "boolean",
-  star: "boolean",
-  at: "number",
-  version: "string",
-} as const;
-const words = create({ schema });
-const semantic = create({
-  schema: { ...schema, vector: "vector[384]" } as const,
-});
-const rows = new Map<string, Row>();
-let db: IDBPDatabase | undefined;
-let warning = "",
-  status = "Keyword search ready";
 const report = () =>
-  post({
-    kind: "status",
-    count: rows.size,
-    indexed: [...rows.values()].filter((r) => r.vector).length,
-    status,
-    warning,
-  });
+  post({ kind: "status", ...index.counts, status, warning: cache.warning });
+const persist = () => cache.save(index.values(), cursor);
+
 async function initialize(name: string) {
-  try {
-    db = await openDB(name, 2, {
-      upgrade(store) {
-        // Bump the schema whenever the model, pooling or indexed text changes.
-        if (store.objectStoreNames.contains("cache"))
-          store.deleteObjectStore("cache");
-        store.createObjectStore("cache");
-      },
-      blocking() {
-        db?.close();
-      },
-    });
-    const saved = await db.get("cache", "minilm-v1");
-    if (saved) {
-      for (const r of saved.rows as Row[]) await put(r);
-      cursor = saved.cursor;
-    }
-  } catch {
-    warning = "Storage unavailable. Search will use memory only.";
-    db = undefined;
-  }
-  post({ kind: "ready", ids: [...rows.keys()], cursor });
+  await cache.restore(name, async (saved) => {
+    await index.update(saved.rows);
+    cursor = saved.cursor;
+  });
+  post({
+    kind: "ready",
+    ids: [...index.values()].map((row) => row.id),
+    cursor,
+  });
   report();
 }
-let cursor: string | undefined;
-async function persist() {
+
+async function embedQuery(term: string) {
   try {
-    await db?.put(
-      "cache",
-      { rows: Array.from(rows.values()), cursor },
-      "minilm-v1",
-    );
-  } catch {
-    warning = "Index could not be saved. Free browser storage and refresh.";
-    await db?.clear("cache").catch(() => {});
-    db = undefined;
+    return (await vectors([term]))[0]!;
+  } catch (error) {
+    resetModel();
+    throw error;
   }
 }
-async function drop(id: string) {
-  const row = rows.get(id);
-  if (!row) return;
-  await remove(words, id);
-  if (row.vector) await remove(semantic, id);
-  rows.delete(id);
-}
-async function put(row: Row) {
-  const old = rows.get(row.id);
-  if (
-    old?.version === row.version &&
-    old.unread === row.unread &&
-    old.star === row.star
-  )
-    return;
-  if (
-    old &&
-    /^\d+$/.test(old.version) &&
-    /^\d+$/.test(row.version) &&
-    BigInt(old.version) > BigInt(row.version)
-  )
-    return;
-  if (old?.subject === row.subject && old.body === row.body)
-    row.vector = old.vector;
-  await drop(row.id);
-  const { vector, ...metadata } = row;
-  await insert(words, metadata);
-  if (vector) await insert(semantic, { ...metadata, vector });
-  rows.set(row.id, row);
-}
+
 function vectors(texts: string[]) {
   return embed(texts, (message) => {
     status = message;
@@ -111,7 +48,7 @@ async function pump() {
   running = true;
   try {
     for (;;) {
-      const batch = [...rows.values()].filter((r) => !r.vector).slice(0, 4);
+      const batch = [...index.values()].filter((r) => !r.vector).slice(0, 4);
       if (!batch.length) break;
       status = "Embedding on this device";
       report();
@@ -119,12 +56,8 @@ async function pump() {
         batch.map((r) => r.subject + "\n" + r.body.slice(0, 1500)),
       );
       await serialize(async () => {
-        for (const [i, r] of batch.entries()) {
-          if (rows.get(r.id) !== r) continue;
-          const vector = values[i]!;
-          await insert(semantic, { ...r, vector });
-          r.vector = vector;
-        }
+        for (const [i, row] of batch.entries())
+          await index.attachVector(row, values[i]!);
         await persist();
         report();
       });
@@ -145,15 +78,8 @@ async function handle(c: Command) {
     return;
   }
   if (c.kind === "sync") {
-    if (c.reset) {
-      for (const id of rows.keys()) await drop(id);
-      cursor = undefined;
-    }
-    for (const id of c.remove) await drop(id);
-    for (const row of c.rows) await put(row);
-    const sorted = [...rows.values()].sort((a, b) => b.at - a.at);
-    for (const r of sorted.slice(indexLimit)) await drop(r.id);
-    cursor = c.cursor ?? cursor;
+    await index.update(c.rows, c.remove, c.reset);
+    cursor = c.cursor ?? (c.reset ? undefined : cursor);
     await persist();
     report();
     void pump();
@@ -164,52 +90,10 @@ async function handle(c: Command) {
     void pump();
     return;
   }
-  const where = c.filter === "all" ? {} : { [c.filter]: true };
-  const options = { where, limit: 30 };
-  const mode = c.term.trim() ? c.mode : "keyword";
-  let ids: string[] = [];
-  if (mode !== "keyword") {
-    if (![...rows.values()].some((r) => r.vector))
-      throw Error(
-        "Enable semantic indexing and wait for the first batch, or select Keyword.",
-      );
-    try {
-      const vector = {
-        value: (await vectors([c.term]))[0]!,
-        property: "vector" as const,
-      };
-      const results = await search(
-        semantic,
-        mode === "vector"
-          ? { ...options, mode: "vector", vector, similarity: 0.2 }
-          : {
-              ...options,
-              mode: "hybrid",
-              term: c.term,
-              vector,
-              similarity: 0.2,
-            },
-      );
-      ids = results.hits.map((h) => h.id);
-    } catch {
-      resetModel();
-      throw Error("Semantic query failed. Retry or use Keyword.");
-    }
-  }
-  // Hybrid search keeps semantic matches first and fills gaps with keyword hits.
-  if (mode !== "vector") {
-    const text = await search(words, { ...options, term: c.term });
-    ids.push(...text.hits.map((h) => h.id));
-  }
-  post({
-    kind: "result",
-    rows: [...new Set(ids)]
-      .slice(0, options.limit)
-      .map((id) => rows.get(id)!)
-      .filter(Boolean),
-    request: c.request,
-  });
+  const rows = await index.query(c, embedQuery);
+  post({ kind: "result", rows, request: c.request });
 }
+
 let queue = Promise.resolve();
 function serialize(fn: () => Promise<void>) {
   const task = queue.then(fn);

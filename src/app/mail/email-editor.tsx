@@ -1,14 +1,15 @@
-import {
-  useMessageEditor,
-  MessageEditor,
-  appendSuggestion,
-} from "@/app/mail/message-editor";
+import { useMessageEditor, MessageEditor } from "@/app/mail/message-editor";
 import { useRecipientFields } from "./use-recipient-fields";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Send, Sparkles } from "lucide-react";
+import { Send } from "lucide-react";
 import { contacts, send, type Draft, type Thread } from "@/lib/mail";
-import { demoResult, template, type Result } from "@/lib/assist";
+import {
+  WritingTools,
+  autocompleteShortcut,
+  type Suggestion,
+} from "./writing-tools";
+import { demoResult, template } from "@/lib/assist";
 import { Modal } from "@/components/ui/dialog";
 export default function EmailEditor({
   t,
@@ -25,7 +26,7 @@ export default function EmailEditor({
   const [purpose, setPurpose] = useState("");
   const [error, setError] = useState("");
 
-  const [suggestion, setSuggestion] = useState<Result>();
+  const [suggestion, setSuggestion] = useState<Suggestion>();
   function edit(patch: Partial<Draft>, subject = t.subject) {
     setError("");
     update({ ...t, subject, draft: { ...d, ...patch, at: Date.now() } });
@@ -37,7 +38,10 @@ export default function EmailEditor({
   );
   const editor = useMessageEditor(d, edit);
   function suggest(complete: boolean) {
-    setSuggestion(demoResult(template(t, purpose, complete)));
+    setSuggestion({
+      ...demoResult(template(t, purpose, complete)),
+      action: "insert",
+    });
   }
   function deliver() {
     if (!validate(true)) return;
@@ -57,14 +61,7 @@ export default function EmailEditor({
         " · Guest draft saved locally when possible. No email leaves this browser."
       }
     >
-      <div
-        onKeyDown={(e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
-            e.preventDefault();
-            suggest(true);
-          }
-        }}
-      >
+      <div onKeyDown={autocompleteShortcut(suggest)}>
         <datalist id="contacts">
           {Object.entries(contacts).map(([address, person]) => (
             <option key={address} value={address}>
@@ -88,44 +85,15 @@ export default function EmailEditor({
           <MessageEditor editor={editor} />
         </div>
         <div className="my-4 space-y-2">
-          <input
-            className="field"
-            aria-label="Writing instructions"
-            placeholder="What should the message say?"
-            value={purpose}
-            onChange={(e) => setPurpose(e.target.value)}
+          <WritingTools
+            demo
+            editor={editor}
+            instructions={purpose}
+            setInstructions={setPurpose}
+            suggest={suggest}
+            result={suggestion}
+            clear={() => setSuggestion(undefined)}
           />
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => suggest(false)}>
-              <Sparkles />
-              Suggest draft
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              title="Ctrl or Cmd + J"
-              onClick={() => suggest(true)}
-            >
-              Autocomplete
-            </Button>
-          </div>
-          {suggestion && (
-            <div className="answer">
-              <strong>{suggestion.source}</strong>
-              <p>{suggestion.text}</p>
-              <Button
-                size="sm"
-                disabled={!editor}
-                onClick={() => {
-                  if (!editor) return;
-                  appendSuggestion(editor, suggestion.text);
-                  setSuggestion(undefined);
-                }}
-              >
-                Insert at end
-              </Button>
-            </div>
-          )}
         </div>
         {error && (
           <p role="alert" className="compose-error mb-2">

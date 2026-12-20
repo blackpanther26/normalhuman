@@ -55,7 +55,6 @@ export function authorize(clientId: string, withAI: boolean, email?: string) {
         .requestCode();
       return;
     }
-    // Mail-only deployments need no server secret or identity scopes.
     oauth
       .initTokenClient({
         ...common,

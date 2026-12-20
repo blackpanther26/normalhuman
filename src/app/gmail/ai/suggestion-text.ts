@@ -7,8 +7,6 @@ function comparable(text: string) {
     .replace(/[\s\p{P}]+/gu, "");
 }
 
-// Compare both the original and the user's edited preview without sending
-// unreviewed text to the server. Autocomplete may include a repeated prefix.
 export function suggestionText(
   { task, draft }: Pick<Job, "task" | "draft">,
   context: string,

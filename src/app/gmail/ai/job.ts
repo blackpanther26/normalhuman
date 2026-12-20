@@ -5,7 +5,7 @@ export type Job = {
   task: Task;
   prompt: string;
   context: string;
-  // For comparison in the browser only. Only the approved excerpts are sent.
+  // Local echo check only. Exclude from the API payload.
   draft?: string;
   fallback: string;
   done: (result: Result) => void;

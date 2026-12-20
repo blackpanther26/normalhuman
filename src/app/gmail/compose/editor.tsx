@@ -1,13 +1,8 @@
-import {
-  useMessageEditor,
-  MessageEditor,
-  appendSuggestion,
-  replaceDraft,
-} from "@/app/mail/message-editor";
-import { Paperclip, X } from "lucide-react";
+import { useMessageEditor, MessageEditor } from "@/app/mail/message-editor";
+import { Attachments } from "./attachments";
 import { Button } from "@/components/ui/button";
 import type { RequestAI } from "../ai/job";
-import { maxPrompt } from "@/lib/generation";
+import { WritingTools, autocompleteShortcut } from "@/app/mail/writing-tools";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Letter } from "@/lib/gmail/types";
 import { useRecipientFields } from "@/app/mail/use-recipient-fields";
@@ -42,11 +37,10 @@ export default function Composer({
     finish,
     validate,
   );
-  const { instructions, setInstructions, result, setResult, suggest } =
-    useSuggestions(letter, context, request, busy);
+  const writing = useSuggestions(letter, context, request, busy);
 
   const editor = useMessageEditor(letter, (body) => {
-    setResult(undefined);
+    writing.clear();
     change({ ...letter, ...body });
   });
   return (
@@ -66,12 +60,7 @@ export default function Composer({
     >
       <div
         className="composer space-y-4"
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
-            e.preventDefault();
-            suggest(true);
-          }
-        }}
+        onKeyDown={autocompleteShortcut(writing.suggest)}
       >
         <div className="compose-addresses">
           {fields}
@@ -86,96 +75,17 @@ export default function Composer({
           </label>
         </div>
         <MessageEditor editor={editor} />
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="attachment-trigger">
-            <Paperclip /> Attach files
-            <input
-              aria-label="Attach files"
-              type="file"
-              multiple
-              className="sr-only"
-              onChange={(e) => {
-                change({
-                  ...letter,
-                  files: [...letter.files, ...Array.from(e.target.files || [])],
-                });
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {letter.files.map((f, i) => (
-            <button
-              key={i}
-              className="attachment-chip"
-              aria-label={"Remove " + f.name}
-              title={f.name}
-              onClick={() =>
-                change({
-                  ...letter,
-                  files: letter.files.filter((_, j) => j !== i),
-                })
-              }
-            >
-              <span className="truncate">{f.name}</span> <X />
-            </button>
-          ))}
-        </div>
-        <input
-          className="field"
-          aria-label="Writing instructions"
-          maxLength={maxPrompt}
-          placeholder={
-            letter.text.trim()
-              ? "Optional changes, e.g. make it warmer"
-              : "What should the message say?"
-          }
-          value={instructions}
-          onChange={(e) => setInstructions(e.target.value)}
+        <Attachments
+          files={letter.files}
+          change={(files) => change({ ...letter, files })}
         />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => suggest(false)}
-          >
-            Suggest {letter.inReplyTo ? "reply" : "draft"}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={busy}
-            onClick={() => suggest(true)}
-          >
-            Autocomplete
-          </Button>
-        </div>
-        {result && (
-          <div className="answer">
-            <strong>{result.source}</strong>
-            <p>{result.text}</p>
-            <Button
-              disabled={!editor}
-              onClick={() => {
-                if (!editor) return;
-                if (result.action === "replace")
-                  replaceDraft(editor, result.text);
-                else
-                  appendSuggestion(
-                    editor,
-                    result.action === "append"
-                      ? "\n\n" + result.text
-                      : result.text,
-                  );
-                setResult(undefined);
-              }}
-            >
-              {result.action === "replace"
-                ? "Replace draft"
-                : result.action === "append"
-                  ? "Insert at end"
-                  : "Insert suggestion"}
-            </Button>
-          </div>
-        )}
+        <WritingTools
+          {...writing}
+          editor={editor}
+          busy={busy}
+          reply={!!letter.inReplyTo}
+          hasDraft={!!letter.text.trim()}
+        />
         {error && (
           <p className="compose-error" role="alert">
             {error}

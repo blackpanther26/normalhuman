@@ -23,7 +23,6 @@ export function useThreadList(
       fail("");
       try {
         const result = await api.list(f, page, q);
-        // A folder or query change invalidates outstanding page requests.
         if (seq !== generation.current) return;
         setItems((prev) =>
           page

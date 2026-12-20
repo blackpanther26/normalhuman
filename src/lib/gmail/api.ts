@@ -3,79 +3,14 @@ import { raw } from "./compose";
 import { recipients } from "../recipients";
 import { pool } from "./pool";
 import type { Profile, Label, Conversation, Letter, FilePart } from "./types";
-export class GmailError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { GmailError, GmailTransport } from "./transport";
+
+export { GmailError };
 export const pageSize = 12;
 const segment = encodeURIComponent;
-export class Gmail {
-  private abort = new AbortController();
+
+export class Gmail extends GmailTransport {
   private inFlight = new Map<string, Promise<Conversation>>();
-  constructor(
-    private token: string,
-    private until: number,
-    private expire: () => void,
-  ) {}
-  close() {
-    this.abort.abort();
-    this.token = "";
-  }
-  revoke(done: (revoked: boolean) => void) {
-    window.google!.accounts.oauth2.revoke(this.token, (r) =>
-      done(!!r.successful),
-    );
-  }
-  private async request<T>(
-    path: string,
-    method = "GET",
-    body?: unknown,
-  ): Promise<T> {
-    if (!this.token) throw Error("Session closed");
-    if (Date.now() >= this.until) {
-      this.expire();
-      throw Error("Reconnect to Gmail.");
-    }
-    const r = await fetch(
-      "https://gmail.googleapis.com/gmail/v1/users/me/" + path,
-      {
-        headers: {
-          Authorization: "Bearer " + this.token,
-          ...(body ? { "Content-Type": "application/json" } : {}),
-        },
-        method,
-        body: body ? JSON.stringify(body) : undefined,
-        cache: "no-store",
-        credentials: "omit",
-        redirect: "error",
-        signal: AbortSignal.any([
-          this.abort.signal,
-          AbortSignal.timeout(30000),
-        ]),
-      },
-    );
-    if (r.status === 401) this.expire();
-    if (!r.ok)
-      throw new GmailError(
-        r.status,
-        r.status === 429
-          ? "Gmail quota reached. Wait and refresh."
-          : r.status === 403
-            ? "Access denied. Check Gmail API access, permissions and quota."
-            : r.status === 404
-              ? "This Gmail item is no longer available."
-              : "Gmail request failed (" +
-                r.status +
-                "). Refresh before retrying.",
-      );
-    return r.status === 204 || method === "DELETE"
-      ? (undefined as T)
-      : r.json();
-  }
   profile() {
     return this.request<Profile>("profile");
   }
@@ -100,6 +35,19 @@ export class Gmail {
     this.inFlight.set(id, task);
     return task;
   }
+  private async draft(id: string): Promise<Conversation> {
+    const { message } = await this.request<{ message: Message }>(
+      "drafts/" + segment(id) + "?format=full",
+    );
+    return {
+      ...conversation({
+        id: message.threadId,
+        messages: [message],
+        historyId: message.id,
+      }),
+      draftId: id,
+    };
+  }
   async list(folder: string, pageToken = "", query = "") {
     const params = new URLSearchParams({ maxResults: String(pageSize) });
     if (pageToken) params.set("pageToken", pageToken);
@@ -109,19 +57,7 @@ export class Gmail {
         nextPageToken?: string;
       }>("drafts?" + params);
       return {
-        items: await pool(r.drafts || [], async (d) => {
-          const { message } = await this.request<{ message: Message }>(
-            "drafts/" + segment(d.id) + "?format=full",
-          );
-          return {
-            ...conversation({
-              id: message.threadId,
-              messages: [message],
-              historyId: message.id,
-            }),
-            draftId: d.id,
-          };
-        }),
+        items: await pool(r.drafts ?? [], ({ id }) => this.draft(id)),
         next: r.nextPageToken,
       };
     }

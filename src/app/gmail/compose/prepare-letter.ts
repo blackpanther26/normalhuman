@@ -3,7 +3,6 @@ import { addressParser } from "postal-mime";
 import { empty } from "@/lib/gmail/compose";
 import type { Letter, Conversation } from "@/lib/gmail/types";
 
-// Incoming Gmail headers can include comments and encoded display names.
 function headerAddresses(value: string) {
   return addressParser(value, { flatten: true }).map((entry) => entry.address);
 }

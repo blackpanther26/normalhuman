@@ -1,5 +1,4 @@
 import type { Task } from "../../../lib/generation";
-// Server only. The browser receives an availability flag.
 export function cloudflare() {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim();

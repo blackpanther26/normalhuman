@@ -79,7 +79,6 @@ export function useIndex(api: Gmail, profile: Profile) {
         return { historyId: changes.latest, reset: false };
       } catch (e) {
         if (!(e instanceof GmailError) || e.status !== 404) throw e;
-        // Expired history requires one fresh page, even during session restore.
         return { historyId: (await api.profile()).historyId, reset: true };
       }
     },
