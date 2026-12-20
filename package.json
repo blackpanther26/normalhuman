@@ -51,5 +51,11 @@
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "1.0.7",
     "typescript": "^5.9"
+  },
+  "allowScripts": {
+    "core-js-pure": false,
+    "onnxruntime-node": false,
+    "protobufjs": false,
+    "fsevents": false
   }
 }
