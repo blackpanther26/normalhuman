@@ -32,11 +32,14 @@ export default function EmailEditor({
     update({ ...t, subject, draft: { ...d, ...patch, at: Date.now() } });
   }
   const { fields, validate } = useRecipientFields(
-    d,
+    { ...d, bcc: d.bcc ?? "" },
     (field, value) => edit({ [field]: value }),
     "contacts",
   );
-  const editor = useMessageEditor(d, edit);
+  const editor = useMessageEditor(d, (body) => {
+    setSuggestion(undefined);
+    edit(body);
+  });
   function suggest(complete: boolean) {
     setSuggestion({
       ...demoResult(template(t, purpose, complete)),
@@ -54,14 +57,15 @@ export default function EmailEditor({
   return (
     <Modal
       close={close}
-      title={t.messages.length ? "Reply" : "New message"}
+      title={t.messages.length ? "Reply" : "Compose"}
       description={
-        "From " +
-        t.account +
-        " · Guest draft saved locally when possible. No email leaves this browser."
+        "From " + t.account + " · Guest mode. No email will be sent."
       }
     >
-      <div onKeyDown={autocompleteShortcut(suggest)}>
+      <div
+        className="composer space-y-4"
+        onKeyDown={autocompleteShortcut(suggest)}
+      >
         <datalist id="contacts">
           {Object.entries(contacts).map(([address, person]) => (
             <option key={address} value={address}>
@@ -69,39 +73,37 @@ export default function EmailEditor({
             </option>
           ))}
         </datalist>
-        <div className="space-y-4">
-          <div className="compose-addresses">
-            {fields}
-            <label>
-              <span>Subject</span>
-              <input
-                className="min-w-0 flex-1 rounded-md px-3 py-2"
-                readOnly={!!t.messages.length}
-                value={t.subject}
-                onChange={(e) => edit({}, e.target.value)}
-              />
-            </label>
-          </div>
-          <MessageEditor editor={editor} />
+        <div className="compose-addresses">
+          {fields}
+          <label>
+            <span>Subject</span>
+            <input
+              className="min-w-0 flex-1 rounded-md px-3 py-2"
+              readOnly={!!t.messages.length}
+              value={t.subject}
+              onChange={(e) => edit({}, e.target.value)}
+            />
+          </label>
         </div>
-        <div className="my-4 space-y-2">
-          <WritingTools
-            demo
-            editor={editor}
-            instructions={purpose}
-            setInstructions={setPurpose}
-            suggest={suggest}
-            result={suggestion}
-            clear={() => setSuggestion(undefined)}
-          />
-        </div>
+        <MessageEditor editor={editor} />
+        <WritingTools
+          demo
+          reply={!!t.messages.length}
+          editor={editor}
+          instructions={purpose}
+          setInstructions={setPurpose}
+          suggest={suggest}
+          result={suggestion}
+          clear={() => setSuggestion(undefined)}
+        />
         {error && (
           <p role="alert" className="compose-error mb-2">
             {error}
           </p>
         )}
-        <div className="flex flex-wrap justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
+            className="mr-auto"
             variant="ghost"
             onClick={() => {
               if (confirm("Discard this local draft?")) finish(null);
@@ -109,15 +111,14 @@ export default function EmailEditor({
           >
             Discard
           </Button>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={close}>
-              Save draft
-            </Button>
-            <Button className="primary" onClick={deliver}>
-              <Send />
-              Simulate send
-            </Button>
-          </div>
+
+          <Button variant="outline" onClick={close}>
+            Save draft
+          </Button>
+          <Button className="primary" onClick={deliver}>
+            <Send />
+            Simulate send
+          </Button>
         </div>
       </div>
     </Modal>

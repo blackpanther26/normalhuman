@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { Reply, Inbox, FileText, PenLine } from "lucide-react";
+import { Inbox } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import ThreadActions from "./thread-actions";
-import { Avatar, clean, date, time } from "./common";
-import { type Thread, name } from "@/lib/mail";
+import { clean, date, time } from "./common";
+import { type Thread, name, forward } from "@/lib/mail";
 import { demoResult, highlights, type Result } from "@/lib/assist";
 export default function ThreadDisplay({
   t,
+  labels,
   update,
   back,
   edit,
 }: {
   t?: Thread;
+  labels: string[];
   update: (t: Thread) => void;
   back: () => void;
   edit: (t: Thread) => void;
@@ -19,17 +22,29 @@ export default function ThreadDisplay({
 
   if (!t)
     return (
-      <div className="empty h-full">
-        <Inbox />
-        <h2>Select a conversation</h2>
-      </div>
+      <section className="panel reader">
+        <header className="bar border-b" />
+        <div className="empty flex-1">
+          <Inbox />
+          Choose a conversation
+        </div>
+      </section>
     );
   const trashed = t.box === "Trash";
   return (
-    <section className="panel" aria-label="Conversation">
-      <ThreadActions t={t} update={update} back={back} />
+    <section className="panel reader" aria-label="Conversation">
+      <ThreadActions
+        t={t}
+        update={update}
+        back={back}
+        labels={labels}
+        showing={!!summary}
+        summarize={() =>
+          setSummary(summary ? undefined : demoResult(highlights(t)))
+        }
+      />
       <div className="reading">
-        <h2 className="text-2xl font-semibold tracking-tight">
+        <h2 className="mb-4 text-2xl font-semibold">
           {t.subject || "(No subject)"}
         </h2>
         <div className="my-4 flex flex-wrap items-center gap-2">
@@ -44,18 +59,6 @@ export default function ThreadDisplay({
               Until {date(t.wake)} {time(t.wake)}
             </small>
           )}
-          {t.messages.length > 0 && (
-            <button
-              className="accent ml-auto flex items-center gap-1.5 text-[13px] font-medium"
-              onClick={() => {
-                if (summary) return setSummary(undefined);
-                setSummary(demoResult(highlights(t)));
-              }}
-            >
-              <FileText />
-              {summary ? "Hide summary" : "Summarize"}
-            </button>
-          )}
         </div>
         {summary && (
           <div className="answer">
@@ -64,25 +67,16 @@ export default function ThreadDisplay({
           </div>
         )}
         {t.messages.map((m, i) => (
-          <article key={i} className="border-t py-5">
-            <div className="flex gap-3">
-              <Avatar address={m.from} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-1">
-                  <strong>{m.from === t.account ? "You" : name(m.from)}</strong>
-                  <span className="text-xs text-muted-foreground">
-                    {date(m.at)} · {time(m.at)}
-                  </span>
-                </div>
-                <details className="text-xs text-muted-foreground">
-                  <summary className="cursor-pointer">
-                    to {m.to === t.account ? "me" : m.to}
-                  </summary>
-                  From {m.from}
-                  {m.cc && " · Cc " + m.cc}
-                </details>
-              </div>
-            </div>
+          <article key={i} className="space-y-3 border-t py-5">
+            <strong>
+              {name(m.from) === m.from
+                ? m.from
+                : name(m.from) + " <" + m.from + ">"}
+            </strong>
+            <small className="block text-muted-foreground">
+              To {m.to} {m.cc && " · Cc " + m.cc} {m.bcc && " · Bcc " + m.bcc} ·{" "}
+              {date(m.at)} {time(m.at)}
+            </small>
             {m.html ? (
               <div
                 className="prose-mail mt-4"
@@ -102,17 +96,16 @@ export default function ThreadDisplay({
           </div>
         )}
         {!trashed && (
-          <button
-            aria-label={t.draft ? "Edit draft" : "Reply"}
-            className="reply"
-            onClick={() => edit(t)}
-          >
-            {t.draft ? <PenLine /> : <Reply />}
-            {t.draft ? "Edit draft" : "Reply"}
-            <span className="ml-auto text-xs text-muted-foreground">
-              Guest mode · local only
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-3 pt-2 [&>button]:h-10 [&>button]:rounded-lg">
+            <Button className="primary" onClick={() => edit(t)}>
+              {t.draft ? "Edit draft" : "Reply"}
+            </Button>
+            {!t.draft && (
+              <Button variant="outline" onClick={() => edit(forward(t))}>
+                Forward
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </section>

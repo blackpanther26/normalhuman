@@ -1,133 +1,124 @@
+import Link from "next/link";
 import {
   Inbox,
   Archive,
-  File,
+  FilePenLine,
   Star,
   Send,
   Trash2,
   Clock,
-  PenLine,
-  Search,
+  Tag,
   RotateCcw,
   Command,
   Mail,
-  ChevronsUpDown,
 } from "lucide-react";
 import ThemeToggle from "@/components/theme-toggle";
-import { accounts, belongs, name, type Account, type Thread } from "@/lib/mail";
-import { Button } from "@/components/ui/button";
-import { Avatar } from "./common";
-export const folders = {
+import { accounts, type Account } from "@/lib/mail";
+import { Select } from "@/components/ui/select";
+import { SidebarHeader } from "./panel-headers";
+import NewLabel from "./new-label";
+const primary = {
   Inbox,
   Starred: Star,
   Sent: Send,
-  Drafts: File,
+  Drafts: FilePenLine,
+  "All mail": Mail,
+};
+const secondary = {
   Done: Archive,
   Snoozed: Clock,
   Trash: Trash2,
-  "All mail": Mail,
 };
+export const folders = { ...primary, ...secondary };
 export default function Sidebar({
   account,
   switchTo,
-  threads,
+  labels,
+  createLabel,
+  back,
   folder,
   go,
   compose,
-  ask,
   reset,
   commands,
 }: {
   account: Account;
   switchTo: (a: Account) => void;
-  threads: Thread[];
+  labels: string[];
+  createLabel: (label: string) => void;
+  back: () => void;
   folder: string;
   go: (f: string) => void;
   compose: () => void;
-  ask: () => void;
   reset: () => void;
   commands: () => void;
 }) {
+  const folderButtons = (group: typeof primary | typeof secondary) =>
+    Object.entries(group).map(([f, Icon]) => (
+      <button
+        key={f}
+        className={folder === f ? "selected" : ""}
+        onClick={() => go(f)}
+      >
+        <Icon />
+        {f}
+      </button>
+    ));
   return (
     <aside className="sidebar panel">
-      <div className="brand">
-        <span />
-        NormalHuman
-      </div>
-      <Button className="primary mx-1 mb-5" onClick={compose}>
-        <PenLine />
-        Compose
-      </Button>
-      <nav className="min-h-0 flex-1 overflow-auto" aria-label="Folders">
-        {Object.entries(folders).map(([f, Icon]) => {
-          const count = threads.filter((t) => belongs(t, f)).length;
-          return (
-            <button
-              key={f}
-              className={folder === f ? "selected" : ""}
-              onClick={() => go(f)}
-            >
-              <Icon />
-              {f}
-              <span className="ml-auto text-xs">{count || ""}</span>
-            </button>
-          );
-        })}
-        <h2 className="caption mb-1 mt-6 pl-3">Labels</h2>
-        {[...new Set(threads.flatMap((t) => t.labels))].map((l, i) => (
+      <SidebarHeader back={back} compose={compose} />
+      <nav aria-label="Folders">
+        {folderButtons(primary)}
+        <h2 className="caption px-3 pt-4">Labels</h2>
+        {labels.map((label) => (
           <button
-            className={folder === "#" + l ? "selected" : ""}
-            key={l}
-            onClick={() => go("#" + l)}
+            key={label}
+            className={folder === "#" + label ? "selected" : ""}
+            onClick={() => go("#" + label)}
           >
-            <span
-              className="dot mx-1"
-              style={{
-                background: ["#8b72dd", "#ee9165", "#32aa98", "#dd7193"][i % 4],
-              }}
-            />
-            <span className="truncate">{l}</span>
+            <Tag />
+            <span className="truncate" title={label}>
+              {label}
+            </span>
           </button>
         ))}
+        <NewLabel
+          title="New guest label"
+          labels={labels.map((name) => ({ name }))}
+          createLabel={createLabel}
+        />
+        <div className="mt-3 border-t pt-3">{folderButtons(secondary)}</div>
       </nav>
       <div className="sidefoot">
-        <button className="accent" onClick={ask}>
-          <Search />
-          Ask your inbox
-        </button>
-        <button onClick={commands}>
-          <Command />
-          Commands
-        </button>
+        <Select
+          aria-label="Guest account"
+          value={account}
+          onChange={(e) => switchTo(e.target.value as Account)}
+        >
+          {accounts.map((address) => (
+            <option key={address} value={address}>
+              {address}
+            </option>
+          ))}
+        </Select>
         <button onClick={reset}>
           <RotateCcw />
           Reset guest
         </button>
-      </div>
-      <div className="flex items-center gap-2 border-t px-1 py-4">
-        <label className="relative flex min-w-0 flex-1 items-center gap-2 rounded-lg focus-within:ring-2">
-          <Avatar address={account} />
-          <span className="truncate text-[13px] font-semibold">
-            {name(account)}
-            <span className="block text-xs font-normal text-muted-foreground">
-              Guest mode
-            </span>
-          </span>
-          <ChevronsUpDown className="ml-auto" />
-          <select
-            className="absolute inset-0 w-full cursor-pointer opacity-0"
-            aria-label="Guest account"
-            value={account}
-            onChange={(e) => switchTo(e.target.value as Account)}
-          >
-            {accounts.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <button onClick={commands} title="Commands (Ctrl / ⌘ K)">
+            <Command />
+            Commands
+          </button>
+          <ThemeToggle />
+        </div>
+        <Link
+          prefetch={false}
+          href="/"
+          className="accent mt-2 text-center text-xs font-medium hover:underline"
+        >
+          Exit guest mode
+        </Link>
       </div>
     </aside>
   );

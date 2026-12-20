@@ -1,3 +1,4 @@
+import { useSearchWorker } from "@/app/mail/use-search-worker";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { GmailError, type Gmail } from "@/lib/gmail/api";
 import type { Profile, Conversation } from "@/lib/gmail/types";
@@ -14,24 +15,11 @@ import {
 const unavailable = "Search worker unavailable. Use Gmail search.";
 
 export function useIndex(api: Gmail, profile: Profile) {
-  const worker = useRef<Worker | null>(null);
-  const request = useRef(0);
   const activeFilter = useRef<Filter>("all");
   const recentThreads = useRef(new Map<string, Conversation>());
-  const [info, setInfo] = useState<Omit<
-    Extract<EventData, { kind: "status" }>,
-    "kind"
-  > | null>({
-    count: 0,
-    indexed: 0,
-    status: "Preparing search…",
-    warning: "",
-  });
-  const [hits, setHits] = useState<Row[]>();
-  const [problem, setProblem] = useState("");
-  const [pending, setPending] = useState(false);
   const [older, setOlder] = useState("");
   const [loading, setLoading] = useState(false);
+  const worker = useRef<Worker | null>(null);
   const post = useCallback((c: Command) => worker.current?.postMessage(c), []);
   const feed = useCallback(
     (
@@ -96,60 +84,28 @@ export function useIndex(api: Gmail, profile: Profile) {
     },
     [api, profile.historyId, feed, reconcile],
   );
-  useEffect(() => {
-    function unavailableWorker() {
-      if (worker.current !== w) return;
-      w?.terminate();
-      worker.current = null;
-      setOlder("");
-      setProblem(unavailable);
-      setPending(false);
-      setHits(undefined);
-      setInfo(null);
-    }
-    let w: Worker | null = null;
-    try {
-      w = new Worker(
-        new URL("../../../lib/gmail/search.worker.ts", import.meta.url),
-      );
-    } catch {
-      queueMicrotask(unavailableWorker);
-      return;
-    }
-    worker.current = w;
-    w.onerror = unavailableWorker;
-    w.onmessage = async (e: MessageEvent<EventData>) => {
-      const data = e.data;
-      if (data.kind === "ready") {
-        try {
-          await refreshIndex(data);
-        } catch {
-          if (worker.current === w) {
-            setProblem(
-              "Recent index refresh failed. Cached results may be stale. Reload to retry.",
-            );
-          }
-        }
-      }
-      if (data.kind === "status") setInfo(data);
-      if (data.kind === "error") {
-        if (data.request !== undefined && data.request !== request.current)
-          return;
-        setProblem(data.error);
-        if (data.request !== undefined) setPending(false);
-      }
-      if (data.kind === "result" && data.request === request.current) {
-        setPending(false);
-        setHits(data.rows);
-      }
-    };
-    post({ kind: "start", db: dbName(profile.emailAddress) });
-    return () => {
-      w?.terminate();
-      worker.current = null;
+  const {
+    info,
+    hits,
+    setHits,
+    problem,
+    setProblem,
+    pending,
+    find,
+    clear,
+    embed,
+  } = useSearchWorker(
+    worker,
+    unavailable,
+    dbName(profile.emailAddress),
+    refreshIndex,
+  );
+  useEffect(
+    () => () => {
       cursor.current = "";
-    };
-  }, [profile.emailAddress, post, refreshIndex]);
+    },
+    [refreshIndex, profile.emailAddress],
+  );
   async function more() {
     setLoading(true);
     setProblem("");
@@ -162,20 +118,6 @@ export function useIndex(api: Gmail, profile: Profile) {
     } finally {
       setLoading(false);
     }
-  }
-  function find(term: string, mode: Mode, filter: Filter) {
-    if (!worker.current) return setProblem(unavailable);
-    activeFilter.current = filter;
-    setPending(true);
-    setProblem("");
-    setHits([]);
-    post({ kind: "search", term, mode, filter, request: ++request.current });
-  }
-  function clear() {
-    request.current++;
-    setPending(false);
-    setHits(undefined);
-    setProblem(worker.current ? "" : unavailable);
   }
   return {
     cached(id: string) {
@@ -202,15 +144,14 @@ export function useIndex(api: Gmail, profile: Profile) {
     older,
     loading,
     more,
-    find,
+    find(term: string, mode: Mode, filter: Filter) {
+      activeFilter.current = filter;
+      find(term, mode, filter);
+    },
     clear,
     sync: refreshIndex,
     feed,
-    embed() {
-      if (!worker.current) return setProblem(unavailable);
-      setProblem("");
-      post({ kind: "embed" });
-    },
+    embed,
   };
 }
 

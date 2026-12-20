@@ -94,3 +94,22 @@
     padding-top: 14px;
   }
 }
+
+@media (max-width: 440px) {
+  .gmail .reader .guest-tools {
+    gap: 2px;
+    padding-inline: 6px;
+  }
+  .guest-tools .icon {
+    width: 32px;
+  }
+  .guest-tools .accent span {
+    display: none;
+  }
+}
+
+.gmail .sidefoot > div.flex button[aria-label="Toggle theme"] {
+  margin-top: 2px;
+  width: 38px;
+  flex: none;
+}

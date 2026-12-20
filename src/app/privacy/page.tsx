@@ -23,7 +23,12 @@ export default function Privacy() {
         cache includes subject, participants, flags, timestamps, text excerpts
         and optional vectors for up to 240 threads. It survives closing a tab.
         Sign out to erase it. On shared computers, clear site data before
-        leaving. The sample mailbox is separate.
+        leaving.
+      </p>
+      <p>
+        Guest mode stores sample mail, drafts and simulated sends in this
+        browser. Reset guest clears changes for both sample accounts. Guest
+        search runs in memory. Writing suggestions use local templates.
       </p>
       <p>
         Formatted email opens in a restricted viewer. Embedded images may load

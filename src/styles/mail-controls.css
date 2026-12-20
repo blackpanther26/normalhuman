@@ -51,9 +51,7 @@ button.primary:hover {
 }
 .sidebar button:hover:not(.primary),
 .row:hover,
-.icon:hover,
-.reply:hover,
-.filter:hover {
+.icon:hover {
   background: hsl(var(--muted));
 }
 .sidebar nav button.selected,
@@ -92,17 +90,12 @@ button.primary:hover {
 .mobile {
   display: none;
 }
-.filter,
 .chip {
   padding: 4px 10px;
   font-size: 12px;
   border-radius: 8px;
   font-weight: 500;
 }
-.filter {
-  border: 1px solid hsl(var(--border));
-}
-.search,
 .field {
   display: flex;
   align-items: center;
@@ -111,22 +104,9 @@ button.primary:hover {
   border-radius: 9px;
   background: var(--paper);
   border: 1px solid hsl(var(--border));
-}
-.search {
-  margin: 0 16px 4px;
-  color: hsl(var(--muted-foreground));
-}
-.search input,
-.field {
   min-width: 0;
   width: 100%;
   color: hsl(var(--foreground));
-}
-.search:focus-within {
-  outline: 2px solid var(--ink);
-}
-.search input:focus-visible {
-  outline: none;
 }
 .row {
   display: flex;

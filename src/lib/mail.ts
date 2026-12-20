@@ -5,6 +5,7 @@ export type Account = (typeof accounts)[number];
 const content = z.object({
   to: z.string(),
   cc: z.string(),
+  bcc: z.string().optional(),
   text: z.string(),
   html: z.string(),
   at: z.number().min(0).max(8640000000000000),
@@ -29,6 +30,7 @@ export type Thread = z.infer<typeof thread>;
 export type Draft = z.infer<typeof content>;
 export const workspace = z.object({
   threads: z.array(thread),
+  labels: z.partialRecord(z.enum(accounts), z.array(z.string())).optional(),
   account: z.enum(accounts),
 });
 export type Workspace = z.infer<typeof workspace>;
@@ -80,6 +82,7 @@ export function searchable(t: Thread) {
     ),
     t.draft?.to,
     t.draft?.cc,
+    t.draft?.bcc,
     t.draft?.text,
   ]
     .join(" ")
@@ -112,6 +115,25 @@ export function reply(t: Thread): Draft {
     text: "",
   };
 }
+export function forward(t: Thread): Thread {
+  const message = t.messages.at(-1)!;
+  const copy = blank(t.account, crypto.randomUUID());
+  return {
+    ...copy,
+    subject: "Fwd: " + t.subject,
+    draft: {
+      ...reply(copy),
+      text:
+        "\n\n---------- Forwarded message ----------\nFrom: " +
+        message.from +
+        "\nSubject: " +
+        t.subject +
+        "\n\n" +
+        message.text,
+    },
+  };
+}
+
 export function send(t: Thread): Thread {
   const d = t.draft!;
   return {

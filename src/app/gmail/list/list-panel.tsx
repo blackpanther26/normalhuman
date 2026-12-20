@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Menu, RefreshCw, PenLine } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { IconButton } from "@/app/mail/common";
 import { maxPrompt } from "@/lib/generation";
 import { folders } from "./folders";
 import ConversationList from "./conversation-list";
-import SearchControls from "./search-controls";
+import SearchControls from "@/app/mail/search-controls";
+import { ListHeader } from "@/app/mail/panel-headers";
 import type { Mailbox } from "../mailbox/use-mailbox";
 export default function ListPanel({
   mailbox,
@@ -27,27 +28,15 @@ export default function ListPanel({
     "Label";
   return (
     <section aria-label="Gmail list" className="list panel border-x">
-      <header className="bar">
-        <span className="mobile">
-          <IconButton title="Folders" action={() => setView("menu")}>
-            <Menu />
-          </IconButton>
-        </span>
-        <h1
-          title={title}
-          className="mr-auto min-w-0 flex-1 truncate text-xl font-semibold"
-        >
-          {index.hits ? "Local results" : title}
-        </h1>
+      <ListHeader
+        title={index.hits ? "Local results" : title}
+        menu={() => setView("menu")}
+        compose={compose}
+      >
         <IconButton title="Refresh Gmail" action={refresh}>
           <RefreshCw />
         </IconButton>
-        <span className="mobile">
-          <IconButton title="Compose" action={compose}>
-            <PenLine />
-          </IconButton>
-        </span>
-      </header>
+      </ListHeader>
 
       <SearchControls
         search={mailbox.search}

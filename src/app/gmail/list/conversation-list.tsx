@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { Avatar, date } from "@/app/mail/common";
+import ConversationRow from "@/app/mail/conversation-row";
 import { Button } from "@/components/ui/button";
 import type { Mailbox } from "../mailbox/use-mailbox";
 type Props = Pick<
@@ -52,43 +52,17 @@ export default function ConversationList({
         const draftId = "draftId" in r ? r.draftId : undefined;
         const chosen = current?.id === r.id && current.draftId === draftId;
         return (
-          <button
+          <ConversationRow
             key={draftId || r.id}
-            aria-current={chosen}
-            className={"row " + (chosen ? "chosen" : "")}
-            onClick={() => choose(r.id, index.hits ? undefined : items[i])}
-          >
-            <Avatar address={r.from || email} />
-            <span className="min-w-0 flex-1 space-y-1 text-left">
-              <span className="flex items-center gap-2">
-                <strong
-                  title={r.from || email}
-                  className="truncate font-semibold"
-                >
-                  {(r.from || email)
-                    .replace(/\s*<[^<>]+>$/, "")
-                    .replace(/^"(.*)"$/, "$1")
-                    .trim() ||
-                    r.from ||
-                    email}
-                </strong>
-                {r.unread && <span aria-label="Unread" className="dot" />}
-                {loadingId === r.id && <small role="status">Opening…</small>}
-                <small className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
-                  {r.at && date(r.at)}
-                </small>
-              </span>
-              <span className="block truncate font-medium" title={r.subject}>
-                {r.subject || "(No subject)"}
-              </span>
-              <span className="line-clamp-2 text-xs text-muted-foreground">
-                {r.body
-                  ?.slice(0, 800)
-                  .replace(/\[image:[^\]]*\]|<!--.*?-->|<!\[.*?\]>/gi, " ")
-                  .trim()}
-              </span>
-            </span>
-          </button>
+            address={r.from || email}
+            subject={r.subject}
+            body={r.body}
+            at={r.at}
+            unread={r.unread}
+            chosen={chosen}
+            loading={loadingId === r.id}
+            open={() => choose(r.id, index.hits ? undefined : items[i])}
+          />
         );
       })}
       {!index.hits && hasMore && (

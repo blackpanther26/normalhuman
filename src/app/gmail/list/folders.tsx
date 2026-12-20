@@ -1,18 +1,15 @@
 import {
-  ChevronLeft,
   LogOut,
   Unplug,
   FilePenLine,
   Inbox as InboxIcon,
   Mail,
-  PenLine,
   Send,
   Star,
   Tag,
 } from "lucide-react";
-import { IconButton } from "@/app/mail/common";
-import { Button } from "@/components/ui/button";
-import NewLabel from "./new-label";
+import { SidebarHeader } from "@/app/mail/panel-headers";
+import NewLabel from "@/app/mail/new-label";
 import ThemeToggle from "@/components/theme-toggle";
 import type { Mailbox } from "../mailbox/use-mailbox";
 
@@ -42,19 +39,7 @@ export default function Folders({
 }: Props) {
   return (
     <aside className="sidebar panel">
-      <div className="brand">
-        <span />
-        NormalHuman
-        <span className="mobile ml-auto">
-          <IconButton title="Back to inbox" action={back}>
-            <ChevronLeft />
-          </IconButton>
-        </span>
-      </div>
-      <Button className="primary mb-4" onClick={compose}>
-        <PenLine />
-        Compose
-      </Button>
+      <SidebarHeader back={back} compose={compose} />
       <nav aria-label="Gmail folders">
         {folders.map(([id, label, Icon]) => (
           <button

@@ -6,17 +6,6 @@
 .reading article {
   font-size: 15px;
 }
-.reply {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid hsl(var(--border));
-  width: 100%;
-  padding: 17px;
-  border-radius: 12px;
-  margin: 12px 0 0;
-  font-weight: 500;
-}
 .answer {
   padding: 14px;
   border-radius: 10px;

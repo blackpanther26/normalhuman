@@ -44,7 +44,6 @@ export function WritingTools({
   hasDraft?: boolean;
   demo?: boolean;
 }) {
-  const size = demo ? "sm" : "default";
   function apply() {
     if (!editor || !result) return;
     const { action, text } = result;
@@ -68,12 +67,12 @@ export function WritingTools({
         onChange={(e) => setInstructions(e.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size={size} onClick={() => suggest(false)}>
+        <Button variant="outline" onClick={() => suggest(false)}>
           Suggest {reply ? "reply" : "draft"}
         </Button>
         <Button
           variant="outline"
-          size={size}
+
           title="Ctrl or Cmd + J"
           onClick={() => suggest(true)}
         >
@@ -84,7 +83,7 @@ export function WritingTools({
         <div className="answer">
           <strong>{result.source}</strong>
           <p>{result.text}</p>
-          <Button size={size} disabled={!editor} onClick={apply}>
+          <Button disabled={!editor} onClick={apply}>
             {demo ? "Insert at end" : actionLabels[result.action]}
           </Button>
         </div>

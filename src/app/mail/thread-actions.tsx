@@ -7,36 +7,43 @@ import {
   Star,
   Mail,
   MailOpen,
-  ArrowLeft,
+  ChevronLeft,
   Ellipsis,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Thread } from "@/lib/mail";
 import { Modal } from "@/components/ui/dialog";
+import { LabelPicker, SummaryButton } from "./thread-tools";
 import { IconButton } from "./common";
 export default function ThreadActions({
   t,
   update,
   back,
+  labels,
+  summarize,
+  showing,
 }: {
   t: Thread;
   update: (t: Thread) => void;
   back: () => void;
+  labels: string[];
+  summarize: () => void;
+  showing: boolean;
 }) {
   const [more, setMore] = useState(false);
   const [label, setLabel] = useState("");
-  const active = t;
+
   function change(patch: Partial<Thread>) {
     setMore(false);
-    update({ ...active, ...patch });
+    update({ ...t, ...patch });
   }
   const trashed = t.box === "Trash";
   return (
     <>
-      <header className="bar border-b">
+      <header className="bar guest-tools border-b">
         <span className="mobile">
           <IconButton title="Back to list" action={back}>
-            <ArrowLeft />
+            <ChevronLeft />
           </IconButton>
         </span>
         {t.box !== "Inbox" && t.messages.length > 0 && (
@@ -65,32 +72,29 @@ export default function ThreadActions({
             >
               {t.unread ? <MailOpen /> : <Mail />}
             </IconButton>
-            {t.box !== "Snoozed" && t.messages.length > 0 && (
-              <IconButton
-                title="Snooze for one hour"
-                action={() =>
-                  change({ box: "Snoozed", wake: Date.now() + 3600000 })
-                }
-              >
-                <Clock />
-              </IconButton>
-            )}
-            <IconButton
-              title="Move to Trash"
-              action={() => change({ box: "Trash", wake: undefined })}
-            >
-              <Trash2 />
-            </IconButton>
-            <span className="ml-auto" />
             <IconButton
               title={t.star ? "Unstar" : "Star"}
               action={() => change({ star: !t.star })}
             >
               <Star className={t.star ? "fill-amber-400 text-amber-500" : ""} />
             </IconButton>
+            <LabelPicker
+              labels={labels.map((name) => ({ id: name, name }))}
+              selected={t.labels}
+              toggle={(label) =>
+                change({
+                  labels: t.labels.includes(label)
+                    ? t.labels.filter((l) => l !== label)
+                    : [...t.labels, label],
+                })
+              }
+            />
             <IconButton title="More actions" action={() => setMore(true)}>
               <Ellipsis />
             </IconButton>
+            {t.messages.length > 0 && (
+              <SummaryButton summarize={summarize} showing={showing} />
+            )}
           </>
         )}
         {trashed && (
@@ -133,17 +137,22 @@ export default function ThreadActions({
             />
             <Button disabled={!label.trim()}>Add label</Button>
           </form>
-          {t.labels.map((l) => (
+          {t.box !== "Snoozed" && t.messages.length > 0 && (
             <Button
               variant="outline"
-              key={l}
               onClick={() =>
-                change({ labels: t.labels.filter((x) => x !== l) })
+                change({ box: "Snoozed", wake: Date.now() + 3600000 })
               }
             >
-              Remove {l}
+              <Clock /> Snooze for one hour
             </Button>
-          ))}
+          )}
+          <Button
+            variant="outline"
+            onClick={() => change({ box: "Trash", wake: undefined })}
+          >
+            <Trash2 /> Move to Trash
+          </Button>
           {t.messages.length > 0 && (
             <Button
               variant="outline"

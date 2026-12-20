@@ -1,43 +1,41 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import {
-  ResizablePanelGroup,
-  ResizablePanel,
-  ResizableHandle,
-} from "@/components/ui/resizable";
+import { useEffect, useMemo, useState } from "react";
+import { useGuestSearch } from "./use-guest-search";
 import { Button } from "@/components/ui/button";
 import { seed } from "@/lib/sample-mail";
 import { Commands, useShortcuts } from "./commands";
 import { useGuestWorkspace } from "./use-guest-workspace";
-import { belongs, blank, last, matches, reply, type Thread } from "@/lib/mail";
+import { blank, reply, type Thread } from "@/lib/mail";
 import Sidebar from "./sidebar";
 import ThreadList from "./thread-list";
 import ThreadDisplay from "./thread-display";
 import AskAi from "./ask-ai";
 import EmailEditor from "./email-editor";
 import { Modal } from "@/components/ui/dialog";
-const compact = () => window.matchMedia("(max-width: 960px)").matches;
-function subscribe(fn: () => void) {
-  window.addEventListener("resize", fn);
-  return () => window.removeEventListener("resize", fn);
-}
 export default function Mail() {
-  const { data, setData, invalid, setInvalid, failed } = useGuestWorkspace();
+  const workspace = useGuestWorkspace();
+  return <GuestMailbox key={workspace.data.account} {...workspace} />;
+}
+
+function GuestMailbox({
+  data,
+  setData,
+  invalid,
+  setInvalid,
+  failed,
+}: ReturnType<typeof useGuestWorkspace>) {
   const [folder, setFolder] = useState("Inbox");
-  const [query, setQuery] = useState("");
-  const [unread, setUnread] = useState(false);
+  const threads = useMemo(
+    () => data.threads.filter((t) => t.account === data.account),
+    [data.threads, data.account],
+  );
+  const [dialog, show] = useState<"ask" | "compose" | "reset" | "commands">();
+  const results = useGuestSearch(threads, folder, dialog === "compose");
+  const { items, search } = results;
   const [id, select] = useState<string>();
   const [view, setView] = useState<"menu" | "list" | "read">("list");
-  const [dialog, show] = useState<"ask" | "compose" | "reset" | "commands">();
   const [editing, setEditing] = useState("");
   const [notice, notify] = useState("");
-  const mobile = useSyncExternalStore(subscribe, compact, () => false);
-  const threads = data.threads.filter((t) => t.account === data.account);
-  const items = threads
-    .filter(
-      (t) => belongs(t, folder) && matches(t, query) && (!unread || t.unread),
-    )
-    .sort((a, b) => last(b).at - last(a).at);
   const current = items.find((t) => t.id === id) ?? items[0];
   const draft = threads.find((t) => t.id === editing);
   useEffect(() => {
@@ -48,25 +46,32 @@ export default function Mail() {
   }, [notice]);
   function go(f: string) {
     setFolder(f);
-    setQuery("");
-    setUnread(false);
+    results.reset();
     select(undefined);
     setView("list");
     show(undefined);
   }
-  function update(t: Thread) {
+  function storeThread(t: Thread) {
     setData((prev) => ({
       ...prev,
       threads: prev.threads.some((x) => x.id === t.id)
         ? prev.threads.map((x) => (x.id === t.id ? t : x))
         : [t, ...prev.threads],
     }));
-    if (!belongs(t, folder) || (unread && !t.unread)) {
+  }
+  function update(t: Thread) {
+    storeThread(t);
+    if (!results.includes(t)) {
       setView("list");
     }
   }
   function open(t: Thread, source = false) {
-    if (source || unread) go(source ? "All mail" : folder);
+    if (source) go("All mail");
+    else if (
+      search.filter === "unread" ||
+      search.term.toLowerCase().split(/\s+/).includes("is:unread")
+    )
+      go(results.index.hits ? "All mail" : folder);
     select(t.id);
     setView("read");
     if (t.unread)
@@ -78,14 +83,7 @@ export default function Mail() {
       }));
   }
   function edit(t = blank(data.account, crypto.randomUUID())) {
-    if (!t.draft)
-      setData((prev) => ({
-        ...prev,
-        threads: [
-          ...prev.threads.filter((x) => x.id !== t.id),
-          { ...t, draft: reply(t) },
-        ],
-      }));
+    storeThread({ ...t, draft: t.draft ?? reply(t) });
     setEditing(t.id);
     show("compose");
   }
@@ -97,7 +95,8 @@ export default function Mail() {
       !draft.subject &&
       !draft.draft?.text &&
       !draft.draft?.to &&
-      !draft.draft?.cc
+      !draft.draft?.cc &&
+      !draft.draft?.bcc
     ) {
       setData((d) => ({
         ...d,
@@ -109,32 +108,45 @@ export default function Mail() {
     show("commands");
   }
   useShortcuts(!!dialog, commands, go);
+  const labels = [
+    ...new Set([
+      ...threads.flatMap((t) => t.labels),
+      ...(data.labels?.[data.account] ?? []),
+    ]),
+  ];
   const sidebar = (
     <Sidebar
+      back={() => setView("list")}
       account={data.account}
-      switchTo={(account) => {
-        setData({ ...data, account });
-        go("Inbox");
-      }}
-      threads={threads}
+      switchTo={(account) => setData({ ...data, account })}
+      labels={labels}
+      createLabel={(label) =>
+        setData((prev) => ({
+          ...prev,
+          labels: {
+            ...prev.labels,
+            [prev.account]: [...(prev.labels?.[prev.account] ?? []), label],
+          },
+        }))
+      }
       folder={folder}
       go={go}
       compose={() => edit()}
-      ask={() => show("ask")}
       reset={() => show("reset")}
       commands={commands}
     />
   );
   const list = (
     <ThreadList
-      items={items}
-      selected={!mobile ? current?.id : undefined}
+      selected={current?.id}
       open={open}
       folder={folder}
-      query={query}
-      search={setQuery}
-      unread={unread}
-      toggle={() => setUnread(!unread)}
+      results={results}
+      ask={() => show("ask")}
+      find={() => {
+        select(undefined);
+        results.find();
+      }}
       menu={() => setView("menu")}
       compose={() => edit()}
     />
@@ -143,13 +155,14 @@ export default function Mail() {
     <ThreadDisplay
       key={current?.id}
       t={current}
+      labels={labels}
       update={update}
       back={() => setView("list")}
       edit={edit}
     />
   );
   return (
-    <main className="flex h-dvh flex-col overflow-hidden text-sm">
+    <main className="gmail flex h-dvh flex-col text-sm">
       {(invalid || failed) && (
         <div
           role="alert"
@@ -161,39 +174,18 @@ export default function Mail() {
           </button>
         </div>
       )}
-      <div className="min-h-0 flex-1">
-        {mobile ? (
-          view === "menu" ? (
-            sidebar
-          ) : view === "read" && current ? (
-            reader
-          ) : (
-            list
-          )
-        ) : (
-          <ResizablePanelGroup>
-            <ResizablePanel defaultSize={19} minSize={18} maxSize={25}>
-              {sidebar}
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel minSize={28} defaultSize={31}>
-              {list}
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel minSize={36} defaultSize={50}>
-              {reader}
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        )}
-      </div>
       {notice && (
-        <p
-          role="status"
-          className="fixed bottom-5 left-1/2 z-10 -translate-x-1/2 rounded-lg bg-primary px-4 py-3 text-primary-foreground shadow-lg"
-        >
+        <div className="notice" role="status">
           {notice}
-        </p>
+        </div>
       )}
+      <div
+        className={`gmail-grid min-h-0 flex-1 show-${view === "read" && !current ? "list" : view}`}
+      >
+        {sidebar}
+        {list}
+        {reader}
+      </div>
       {dialog === "commands" && (
         <Commands
           go={go}
@@ -231,11 +223,11 @@ export default function Mail() {
       {dialog === "compose" && draft && (
         <EmailEditor
           t={draft}
-          update={update}
+          update={storeThread}
           close={save}
           finish={(sent) => {
             if (sent) {
-              update(sent);
+              storeThread(sent);
               go("Sent");
               select(sent.id);
               setView("read");

@@ -1,4 +1,4 @@
-import { Select } from "@/components/ui/select";
+import { LabelPicker, SummaryButton } from "@/app/mail/thread-tools";
 import {
   ChevronLeft,
   Archive,
@@ -6,7 +6,6 @@ import {
   MailOpen,
   Mail,
   Star,
-  FileText,
 } from "lucide-react";
 import { IconButton } from "@/app/mail/common";
 import type { Mailbox } from "../mailbox/use-mailbox";
@@ -51,32 +50,12 @@ export default function ThreadToolbar({
           >
             <Star className={starred ? "fill-amber-400" : ""} />
           </IconButton>
-          <Select
-            aria-label="Manage labels"
-            value=""
-            onChange={(e) =>
-              modify(e.target.value, !current.labels.includes(e.target.value))
-            }
-          >
-            <option value="" disabled>
-              Labels
-            </option>
-            {labels.map((l) => (
-              <option key={l.id} value={l.id}>
-                {current.labels.includes(l.id) ? "Remove " : "Add "}
-                {l.name}
-              </option>
-            ))}
-          </Select>
-          <button
-            className="accent hover:bg-muted ml-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg px-2 font-medium"
-            aria-label="Summarize"
-            title="Summarize"
-            onClick={summarize}
-          >
-            <FileText aria-hidden />
-            <span className="max-[390px]:hidden">Summarize</span>
-          </button>
+          <LabelPicker
+            labels={labels}
+            selected={current.labels}
+            toggle={(id) => modify(id, !current.labels.includes(id))}
+          />
+          <SummaryButton summarize={summarize} />
         </>
       )}
     </header>

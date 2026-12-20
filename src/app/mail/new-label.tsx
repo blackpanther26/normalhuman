@@ -2,13 +2,16 @@ import { useRef, useState, type FormEvent } from "react";
 import { Plus, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
-import type { Mailbox } from "../mailbox/use-mailbox";
-import { reason } from "../mailbox/use-operation";
 
 export default function NewLabel({
   labels,
   createLabel,
-}: Pick<Mailbox, "labels" | "createLabel">) {
+  title = "New Gmail label",
+}: {
+  labels: { name: string }[];
+  createLabel: (name: string) => void | Promise<void>;
+  title?: string;
+}) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -36,7 +39,7 @@ export default function NewLabel({
       await createLabel(trimmed);
       close();
     } catch (err) {
-      setError(reason(err));
+      setError(err instanceof Error ? err.message : "Could not create label.");
     } finally {
       setSaving(false);
     }
@@ -49,7 +52,7 @@ export default function NewLabel({
       </button>
       {open && (
         <Modal
-          title="New Gmail label"
+          title={title}
           description="Create a label to organize your conversations."
           className="w-[calc(100vw-2rem)] max-w-sm gap-2 rounded-2xl p-5 sm:rounded-2xl sm:p-6"
           close={() => {
