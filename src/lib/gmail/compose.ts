@@ -1,4 +1,4 @@
-import { addressParser } from "postal-mime";
+import { recipients } from "../recipients";
 import type { Letter } from "./types";
 import { createMimeMessage } from "mimetext/browser";
 export const empty = (): Letter => ({
@@ -10,19 +10,7 @@ export const empty = (): Letter => ({
   html: "",
   files: [],
 });
-export function recipients(line: string) {
-  if (/[\r\n]/.test(line)) throw Error("Invalid address.");
-  const list = addressParser(line, { flatten: true }).map(
-    (m) => m.address || "",
-  );
-  if (
-    (line.trim() && !list.length) ||
-    list.some((a) => !/^\S+@[^\s@]+\.[^\s@]+$/.test(a))
-  )
-    throw Error("Check recipient addresses.");
-  return list;
-}
-export async function raw(from: string, d: Letter) {
+export function letterProblem(d: Letter) {
   if (
     [
       d.subject,
@@ -31,9 +19,13 @@ export async function raw(from: string, d: Letter) {
       ...d.files.map((f) => f.name + f.type),
     ].some((s) => s && /[\r\n]/.test(s))
   )
-    throw Error("Invalid message header.");
+    return "Remove line breaks from the subject or attachment names.";
   if (d.files.reduce((n, f) => n + f.size, 0) > 15 * 1024 * 1024)
-    throw Error("Attachments must total 15 MB or less.");
+    return "Attachments must total 15 MB or less.";
+}
+export async function raw(from: string, d: Letter) {
+  const problem = letterProblem(d);
+  if (problem) throw Error(problem);
   const mime = createMimeMessage();
   mime.setSender(from);
   if (d.to.trim()) mime.setTo(recipients(d.to));

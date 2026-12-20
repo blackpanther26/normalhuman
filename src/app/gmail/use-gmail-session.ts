@@ -33,14 +33,12 @@ export function useGmailSession(clientId: string) {
       const api = new Gmail(token, until, expire);
       try {
         const profile = await api.profile();
-        if (
-          !profile.emailAddress ||
-          !profile.historyId ||
-          attempt !== generation.current
-        ) {
+        if (attempt !== generation.current) {
           api.close();
           return;
         }
+        if (!profile.emailAddress || !profile.historyId)
+          throw Error("Incomplete Gmail profile.");
         if (expected && expected !== profile.emailAddress) {
           api.close();
           if (restoring) void forget();
@@ -150,8 +148,10 @@ export function useGmailSession(clientId: string) {
     setBusy(false);
   }
   function connect() {
-    const oauth = window.google?.accounts.oauth2;
-    if (!oauth || busy) return;
+    const oauth = window.google?.accounts?.oauth2;
+    if (busy) return;
+    if (!oauth)
+      return setError("Google sign-in is unavailable. Reload to try again.");
     setBusy(true);
     setError("");
     const attempt = ++generation.current;

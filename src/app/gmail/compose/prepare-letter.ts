@@ -1,6 +1,12 @@
 import type { Gmail } from "@/lib/gmail/api";
-import { empty, recipients } from "@/lib/gmail/compose";
+import { addressParser } from "postal-mime";
+import { empty } from "@/lib/gmail/compose";
 import type { Letter, Conversation } from "@/lib/gmail/types";
+
+// Incoming Gmail headers can include comments and encoded display names.
+function headerAddresses(value: string) {
+  return addressParser(value, { flatten: true }).map((entry) => entry.address);
+}
 
 export type LetterAction = "reply" | "forward" | "draft";
 export async function prepareLetter(
@@ -15,8 +21,8 @@ export async function prepareLetter(
   const m = current.messages.at(-1)!;
   const content = current.messages.map((x) => x.text).join("\n");
   if (action === "reply") {
-    const sender = recipients(m.from)[0];
-    const to = recipients(
+    const sender = headerAddresses(m.from)[0];
+    const to = headerAddresses(
       sender?.toLowerCase() === email.toLowerCase() ? m.to : m.replyTo,
     ).join(", ");
     return prepared(

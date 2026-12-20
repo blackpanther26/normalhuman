@@ -9,6 +9,7 @@ import type { RequestAI } from "../ai/job";
 import { maxPrompt } from "@/lib/generation";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Letter } from "@/lib/gmail/types";
+import { useRecipientFields } from "@/app/mail/use-recipient-fields";
 import { useDelivery, type FinishCompose } from "./use-delivery";
 import { useSuggestions } from "./use-suggestions";
 import { Modal } from "@/components/ui/dialog";
@@ -30,7 +31,16 @@ export default function Composer({
   finish: FinishCompose;
   request: RequestAI;
 }) {
-  const { busy, error, submit } = useDelivery(api, email, letter, finish);
+  const { fields, validate } = useRecipientFields(letter, (field, value) =>
+    change({ ...letter, [field]: value }),
+  );
+  const { busy, error, submit } = useDelivery(
+    api,
+    email,
+    letter,
+    finish,
+    validate,
+  );
   const { instructions, setInstructions, result, setResult, suggest } =
     useSuggestions(letter, context, request, busy);
 
@@ -62,17 +72,16 @@ export default function Composer({
         }}
       >
         <div className="compose-addresses">
-          {(["to", "cc", "bcc", "subject"] as const).map((k) => (
-            <label key={k}>
-              <span>{k[0]!.toUpperCase() + k.slice(1)}</span>
-              <input
-                className="min-w-0 flex-1 rounded-md px-3 py-2"
-                readOnly={k === "subject" && !!letter.inReplyTo}
-                value={letter[k]}
-                onChange={(e) => change({ ...letter, [k]: e.target.value })}
-              />
-            </label>
-          ))}
+          {fields}
+          <label>
+            <span>Subject</span>
+            <input
+              className="min-w-0 flex-1 rounded-md px-3 py-2"
+              readOnly={!!letter.inReplyTo}
+              value={letter.subject}
+              onChange={(e) => change({ ...letter, subject: e.target.value })}
+            />
+          </label>
         </div>
         <MessageEditor editor={editor} />
         <div className="flex flex-wrap items-center gap-2">
@@ -149,7 +158,11 @@ export default function Composer({
             </Button>
           </div>
         )}
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className="compose-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {busy && <p role="status">Working…</p>}
           <Button

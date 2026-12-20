@@ -39,6 +39,9 @@
   }
 }
 @media (max-width: 420px) {
+  .compose-addresses {
+    --address-indent: 56px;
+  }
   .compose-addresses label {
     gap: 6px;
   }

@@ -107,3 +107,54 @@ test("expired or damaged sessions fail closed on reload", async ({ page }) => {
     page.getByRole("button", { name: "Connect Gmail" }),
   ).toBeVisible();
 });
+
+test("incomplete Google script and incomplete Gmail profile each show a recoverable error", async ({
+  page,
+}) => {
+  await page.route("https://accounts.google.com/gsi/client*", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: "window.google=undefined",
+    }),
+  );
+  await page.goto("/");
+  await click(page, "Connect Gmail");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "unavailable",
+  );
+  await page.route("https://accounts.google.com/gsi/client*", (r) =>
+    r.fulfill({
+      contentType: "application/javascript",
+      body: `window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({scope:o.scope,access_token:"test",expires_in:3600})})}}}`,
+    }),
+  );
+  await page.route("https://gmail.googleapis.com/**", (r) =>
+    r.fulfill({ json: {} }),
+  );
+  await page.reload();
+  await click(page, "Connect Gmail");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Could not verify",
+  );
+  await expect(
+    page.getByRole("button", { name: "Connect Gmail" }),
+  ).toBeEnabled();
+  await expect(page.locator(".gmail")).toHaveCount(0);
+});
+
+test("signing out in one tab locks the other tab and clears its saved login", async ({
+  page,
+  context,
+}) => {
+  await fixture(page);
+  const other = await context.newPage();
+  await fixture(other);
+  await click(page, "Sign out / switch");
+  await expect(other.getByText("Signed out in another tab.")).toBeVisible();
+  await expect(other.locator(".gmail")).toHaveCount(0);
+  await other.reload();
+  await expect(
+    other.getByRole("button", { name: "Connect Gmail" }),
+  ).toBeVisible();
+  await expect(other.locator(".list .row")).toHaveCount(0);
+});

@@ -58,8 +58,9 @@ export async function fixture(
   await page.route("https://accounts.google.com/gsi/client*", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: `let options;window.google={accounts:{id:{initialize:o=>options=o, renderButton:host=>{
+      body: `let options;window.google={accounts:{id:{initialize:o=>options=o, renderButton:(host,style)=>{
         const button=document.createElement("button");
+        button.dataset.googleTheme=style.theme;
         button.textContent="Verify test account";
         button.onclick=()=>options.callback({credential:"test-google-id"});
         host.appendChild(button);

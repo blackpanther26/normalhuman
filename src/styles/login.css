@@ -13,9 +13,16 @@
 }
 .login .brand {
   height: 54px;
-  margin-bottom: 18px;
 }
 .login p {
   font-size: 14px;
   line-height: 1.7;
+}
+@media (max-width: 420px) {
+  .login {
+    padding: 12px;
+  }
+  .login > div {
+    padding: 18px;
+  }
 }

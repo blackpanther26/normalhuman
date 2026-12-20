@@ -31,7 +31,7 @@ declare global {
           }): void;
           renderButton(
             el: HTMLElement,
-            opts: { theme: string; size: string },
+            opts: { theme: "outline" | "filled_black"; size: "medium" },
           ): void;
         };
       };

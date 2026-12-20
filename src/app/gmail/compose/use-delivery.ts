@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Gmail } from "@/lib/gmail/api";
+import { letterProblem } from "@/lib/gmail/compose";
 import type { Letter } from "@/lib/gmail/types";
-import { recipients } from "@/lib/gmail/compose";
 export type FinishCompose = (outcome: "sent" | "saved" | "cancelled") => void;
 
 export function useDelivery(
@@ -9,36 +9,28 @@ export function useDelivery(
   email: string,
   letter: Letter,
   finish: FinishCompose,
+  validateRecipients: (requireTo: boolean) => string[] | undefined,
 ) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [attempt, setAttempt] = useState<"save" | "send">();
+  const problem = (send: boolean) =>
+    letterProblem(letter) ||
+    (send && !letter.text.trim() ? "Add a message before sending." : "");
   async function submit(send: boolean) {
     if (busy) return;
+    setError("");
+    const addresses = validateRecipients(send);
+    setAttempt(addresses ? (send ? "send" : "save") : undefined);
+    if (!addresses || problem(send)) return;
+    setAttempt(undefined);
     if (send) {
-      try {
-        const addresses = [
-          ...recipients(letter.to),
-          ...recipients(letter.cc),
-          ...recipients(letter.bcc),
-        ];
-        if (!letter.to.trim() || !letter.text.trim())
-          return setError("Add a recipient and message text.");
-        if (
-          !confirm(
-            "Send a real email from " +
-              email +
-              " to " +
-              addresses.join(", ") +
-              "?",
-          )
-        )
-          return;
-      } catch {
-        return setError("Check recipient addresses.");
-      }
+      if (
+        !confirm(`Send a real email from ${email} to ${addresses.join(", ")}?`)
+      )
+        return;
     }
     setBusy(true);
-    setError("");
     try {
       if (send) {
         await api.send(email, letter);
@@ -57,5 +49,5 @@ export function useDelivery(
       setBusy(false);
     }
   }
-  return { busy, error, submit };
+  return { busy, error: attempt ? problem(attempt === "send") : error, submit };
 }

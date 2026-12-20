@@ -1,5 +1,6 @@
 import { bytes, conversation, type RawThread, type Message } from "./decode";
-import { raw, recipients } from "./compose";
+import { raw } from "./compose";
+import { recipients } from "../recipients";
 import { pool } from "./pool";
 import type { Profile, Label, Conversation, Letter, FilePart } from "./types";
 export class GmailError extends Error {
@@ -187,11 +188,13 @@ export class Gmail {
   }
   async save(from: string, d: Letter) {
     const message = await raw(from, d);
-    return this.request<{ id: string }>(
+    const draft = await this.request<{ id: string }>(
       d.draftId ? "drafts/" + segment(d.draftId) : "drafts",
       d.draftId ? "PUT" : "POST",
       { message },
     );
+    if (!draft?.id) throw Error("Gmail did not confirm the draft was saved.");
+    return draft;
   }
   async send(from: string, d: Letter) {
     if (!recipients(d.to).length || !d.text.trim())
@@ -202,7 +205,7 @@ export class Gmail {
       "POST",
       d.draftId ? { id: d.draftId, message } : message,
     );
-    if (!sent.id)
+    if (!sent?.id)
       throw Error("No Gmail confirmation. Check Sent before retrying.");
     return sent.id;
   }

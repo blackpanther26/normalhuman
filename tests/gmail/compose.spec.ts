@@ -90,3 +90,49 @@ test("formatting, undo and redo work in a Gmail draft without sending", async ({
   expect(state.sent).toHaveLength(0);
   expect(state.drafts).toHaveLength(0);
 });
+
+test("large attachments fail locally before confirmation and can be removed", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await click(page, "Compose");
+  await page.getByLabel("To", { exact: true }).fill("pat@example.org");
+  await page.getByLabel("Message body").fill("Invoice attached");
+  await page.getByLabel("Attach files").evaluate((input: HTMLInputElement) => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(15 * 1024 * 1024 + 1)], "big.bin"));
+    input.files = data.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  let confirmations = 0;
+  page.on("dialog", async (d) => {
+    confirmations++;
+    await d.dismiss();
+  });
+  await click(page, "Send via Gmail");
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveText(
+    "Attachments must total 15 MB or less.",
+  );
+  expect(confirmations).toBe(0);
+  expect(state.sent).toHaveLength(0);
+  await click(page, "Remove big.bin");
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
+  await click(page, "Save draft");
+  await expect.poll(() => state.drafts.length).toBe(1);
+});
+
+test("an unconfirmed Gmail draft stays open and can be saved again", async ({
+  page,
+}) => {
+  await fixture(page);
+  await click(page, "Compose");
+  await page.getByLabel("Message body").fill("Keep this text");
+  await page.route("**/users/me/drafts", (r) => r.fulfill({ json: {} }), {
+    times: 1,
+  });
+  await click(page, "Save draft");
+  await expect(page.getByRole("alert")).toContainText("did not confirm");
+  await expect(page.getByLabel("Message body")).toHaveText("Keep this text");
+  await click(page, "Save draft");
+  await expect(page.getByText("Saved in Gmail Drafts.")).toBeVisible();
+});

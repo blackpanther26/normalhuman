@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { GoogleVerification } from "./google-verification";
 import { Button } from "@/components/ui/button";
 import {
   hasGenerationInput,
@@ -45,26 +46,6 @@ export function Review({
     prompt,
     context,
   });
-  const button = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (credential || !button.current) return;
-    const id = window.google?.accounts.id;
-    if (!id) return;
-    let active = true;
-    const host = button.current;
-    id.initialize({
-      client_id: clientId,
-      callback: ({ credential }) => {
-        if (active) signIn(credential);
-      },
-    });
-    id.renderButton(host, { theme: "outline", size: "medium" });
-    return () => {
-      active = false;
-      host.replaceChildren();
-    };
-  }, [credential, clientId, signIn]);
-
   const valid = hasGenerationInput(task, prompt, context);
   return (
     <Modal
@@ -106,7 +87,7 @@ export function Review({
               Verify {email} with Google to use AI. Your Gmail access token
               stays in this browser.
             </p>
-            <div ref={button} />
+            <GoogleVerification clientId={clientId} signIn={signIn} />
           </div>
         )}
         <p>

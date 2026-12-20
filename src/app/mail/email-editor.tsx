@@ -3,6 +3,7 @@ import {
   MessageEditor,
   appendSuggestion,
 } from "@/app/mail/message-editor";
+import { useRecipientFields } from "./use-recipient-fields";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Send, Sparkles } from "lucide-react";
@@ -29,22 +30,17 @@ export default function EmailEditor({
     setError("");
     update({ ...t, subject, draft: { ...d, ...patch, at: Date.now() } });
   }
+  const { fields, validate } = useRecipientFields(
+    d,
+    (field, value) => edit({ [field]: value }),
+    "contacts",
+  );
   const editor = useMessageEditor(d, edit);
   function suggest(complete: boolean) {
     setSuggestion(demoResult(template(t, purpose, complete)));
   }
   function deliver() {
-    const addresses = [
-      ...d.to.split(","),
-      ...(d.cc.trim() ? d.cc.split(",") : []),
-    ];
-    if (
-      addresses.some(
-        (a) =>
-          !/^\S+@[^\s@]+\.[^\s@]+$/.test(a.trim()) || a.split("@").length !== 2,
-      )
-    )
-      return setError("Enter valid email addresses separated by commas.");
+    if (!validate(true)) return;
     if (!t.subject.trim() || !d.text.trim())
       return setError(
         "Add a subject and a message before simulating delivery.",
@@ -78,22 +74,16 @@ export default function EmailEditor({
         </datalist>
         <div className="space-y-4">
           <div className="compose-addresses">
-            {(["to", "cc", "subject"] as const).map((field) => (
-              <label key={field}>
-                <span>{{ to: "To", cc: "Cc", subject: "Subject" }[field]}</span>
-                <input
-                  className="min-w-0 flex-1 rounded-md px-3 py-2"
-                  list={field === "subject" ? undefined : "contacts"}
-                  readOnly={field === "subject" && !!t.messages.length}
-                  value={field === "subject" ? t.subject : d[field]}
-                  onChange={(e) =>
-                    field === "subject"
-                      ? edit({}, e.target.value)
-                      : edit({ [field]: e.target.value })
-                  }
-                />
-              </label>
-            ))}
+            {fields}
+            <label>
+              <span>Subject</span>
+              <input
+                className="min-w-0 flex-1 rounded-md px-3 py-2"
+                readOnly={!!t.messages.length}
+                value={t.subject}
+                onChange={(e) => edit({}, e.target.value)}
+              />
+            </label>
           </div>
           <MessageEditor editor={editor} />
         </div>
@@ -138,7 +128,7 @@ export default function EmailEditor({
           )}
         </div>
         {error && (
-          <p role="alert" className="mb-2 text-red-600">
+          <p role="alert" className="compose-error mb-2">
             {error}
           </p>
         )}

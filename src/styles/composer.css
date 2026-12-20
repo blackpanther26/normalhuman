@@ -1,4 +1,6 @@
 .compose-addresses {
+  --address-indent: 70px;
+  --error-color: #b42332;
   display: grid;
   gap: 8px;
 }
@@ -104,4 +106,26 @@
 }
 [role="dialog"] :is(input, textarea, select, button):focus-visible {
   border-radius: 7px;
+}
+.compose-addresses input[aria-invalid="true"] {
+  border-color: var(--error-color);
+  box-shadow: 0 0 0 1px var(--error-color);
+}
+.compose-addresses input[aria-invalid="true"]:focus {
+  outline: 2px solid var(--error-color);
+  outline-offset: 1px;
+}
+.compose-error {
+  font-size: 14px;
+  font-weight: 500;
+  color: #b42332;
+}
+.compose-addresses .compose-error {
+  margin: 5px 0 0 var(--address-indent);
+}
+.dark .compose-error {
+  color: #ffa6af;
+}
+.dark .compose-addresses {
+  --error-color: #ffa6af;
 }
