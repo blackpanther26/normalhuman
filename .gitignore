@@ -44,3 +44,13 @@ yarn-error.log*
 
 # idea files
 .idea
+/playwright-report/
+/test-results/
+.env*
+
+!.env.example
+
+/public/models/
+/public/ort/
+
+.vscode

@@ -1,140 +1,268 @@
-"use client";
-
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import useThreads from "@/hooks/use-threads";
-import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
 import {
   Archive,
-  ArchiveX,
-  Clock,
-  MoreVertical,
-  Trash2,
   Inbox,
+  Trash2,
+  Clock,
+  Star,
+  Mail,
+  MailOpen,
+  Reply,
+  Sparkles,
+  ArrowLeft,
+  Ellipsis,
+  PenLine,
 } from "lucide-react";
-import React from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { format } from "date-fns";
-import EmailDisplay from "./email-display";
-import ReplyBox from "./reply-box";
-import { useAtom } from "jotai";
-import { isSearchingAtom } from "./search-bar";
-import SearchDisplay from "./search-display";
+import { Button } from "@/components/ui/button";
+import { type Thread, name } from "@/lib/mail";
+import { demoResult, highlights, type Result } from "@/lib/assist";
+import { IconButton, Modal, Avatar, clean, date, time } from "./common";
+export default function ThreadDisplay({
+  t,
+  update,
+  back,
+  edit,
+}: {
+  t?: Thread;
+  update: (t: Thread) => void;
+  back: () => void;
+  edit: (t: Thread) => void;
+}) {
+  const [more, setMore] = useState(false);
+  const [label, setLabel] = useState("");
+  const [summary, setSummary] = useState<Result>();
 
-const ThreadDisplay = () => {
-  const { threadId, threads } = useThreads();
-  const thread = threads?.find((t) => t.id === threadId);
-  const [isSearching] = useAtom(isSearchingAtom);
-
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center p-2">
-        <div className="flex items-center gap-2">
-          <Button variant={"ghost"} size={"icon"} disabled={!thread}>
-            <Archive className="size-4" />
-          </Button>
-          <Button variant={"ghost"} size={"icon"} disabled={!thread}>
-            <ArchiveX className="size-4" />
-          </Button>
-          <Button variant={"ghost"} size={"icon"} disabled={!thread}>
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-        <Separator orientation="vertical" className="ml-2" />
-        <Button variant={"ghost"} size={"icon"} disabled={!thread}>
-          <Clock className="size-4" />
-        </Button>
-        <div className="ml-auto flex items-center">
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <Button variant={"ghost"} size={"icon"} disabled={!thread}>
-                <MoreVertical className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem>Mark as unread</DropdownMenuItem>
-              <DropdownMenuItem>Star Thread</DropdownMenuItem>
-              <DropdownMenuItem>Add label</DropdownMenuItem>
-              <DropdownMenuItem>Mute thread</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+  if (!t)
+    return (
+      <div className="empty h-full">
+        <Inbox />
+        <h2>Select a conversation</h2>
       </div>
-      <Separator />
-      {isSearching ? (
-        <SearchDisplay />
-      ) : (
-        <>
-          {thread ? (
-            <>
-              <div className="flex flex-1 flex-col overflow-scroll">
-                <div className="flex items-center p-4">
-                  <div className="flex items-center gap-4 text-sm">
-                    <Avatar>
-                      <AvatarImage alt="avatar" />
-                      <AvatarFallback>
-                        {thread.emails[0]?.from?.name
-                          ? thread.emails[0].from.name
-                              .split(" ")
-                              .map((name) => name[0])
-                              .join("")
-                          : ""}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="grid gap-1">
-                      <div className="font-semibold">
-                        {thread.emails[0]?.from?.name || "Unknown"}
-                        <div className="line-clamp-1 text-xs">
-                          {thread.emails[0]?.subject || "No subject"}
-                        </div>
-                        <div className="line-clamp-1 text-xs">
-                          <span className="font-medium">Reply-To:</span>
-                          {thread.emails[0]?.from?.address || "Unknown"}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  {thread.emails[0]?.sentAt && (
-                    <div className="ml-auto text-xs text-muted-foreground">
-                      {format(new Date(thread.emails[0].sentAt), "PPpp")}
-                    </div>
-                  )}
+    );
+  const active = t;
+  function change(patch: Partial<Thread>) {
+    setMore(false);
+    update({ ...active, ...patch });
+  }
+  const trashed = t.box === "Trash";
+  return (
+    <section className="panel" aria-label="Conversation">
+      <header className="bar border-b">
+        <span className="mobile">
+          <IconButton title="Back to list" action={back}>
+            <ArrowLeft />
+          </IconButton>
+        </span>
+        {t.box !== "Inbox" && t.messages.length > 0 && (
+          <IconButton
+            title="Move to inbox"
+            action={() =>
+              change({ box: "Inbox", wake: undefined, muted: false })
+            }
+          >
+            <Inbox />
+          </IconButton>
+        )}
+        {!trashed && (
+          <>
+            {t.box === "Inbox" && (
+              <IconButton
+                title="Archive to Done"
+                action={() => change({ box: "Done" })}
+              >
+                <Archive />
+              </IconButton>
+            )}
+            <IconButton
+              title={t.unread ? "Mark read" : "Mark unread"}
+              action={() => change({ unread: !t.unread })}
+            >
+              {t.unread ? <MailOpen /> : <Mail />}
+            </IconButton>
+            {t.box !== "Snoozed" && t.messages.length > 0 && (
+              <IconButton
+                title="Snooze for one hour"
+                action={() =>
+                  change({ box: "Snoozed", wake: Date.now() + 3600000 })
+                }
+              >
+                <Clock />
+              </IconButton>
+            )}
+            <IconButton
+              title="Move to Trash"
+              action={() => change({ box: "Trash", wake: undefined })}
+            >
+              <Trash2 />
+            </IconButton>
+            <span className="ml-auto" />
+            <IconButton
+              title={t.star ? "Unstar" : "Star"}
+              action={() => change({ star: !t.star })}
+            >
+              <Star className={t.star ? "fill-amber-400 text-amber-500" : ""} />
+            </IconButton>
+            <IconButton title="More actions" action={() => setMore(true)}>
+              <Ellipsis />
+            </IconButton>
+          </>
+        )}
+        {trashed && (
+          <Button
+            variant="ghost"
+            onClick={() =>
+              change({
+                box: t.messages.length ? "Inbox" : "Sent",
+                muted: false,
+              })
+            }
+          >
+            Restore
+          </Button>
+        )}
+      </header>
+      <div className="reading">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          {t.subject || "(No subject)"}
+        </h2>
+        <div className="my-4 flex flex-wrap items-center gap-2">
+          {t.labels.map((l) => (
+            <span className="chip" key={l}>
+              {l}
+            </span>
+          ))}
+          {t.muted && <span className="chip">Muted</span>}
+          {t.wake && (
+            <small>
+              Until {date(t.wake)} {time(t.wake)}
+            </small>
+          )}
+          {t.messages.length > 0 && (
+            <button
+              className="accent ml-auto flex items-center gap-1.5 text-[13px] font-medium"
+
+              onClick={() => {
+                if (summary) return setSummary(undefined);
+                setSummary(demoResult(highlights(t)));
+              }}
+            >
+              <Sparkles />
+              {summary ? "Hide summary" : "Summarize"}
+            </button>
+          )}
+        </div>
+        {summary && (
+          <div className="answer">
+            <strong>{summary.source}</strong>
+            <p>{summary.text}</p>
+          </div>
+        )}
+        {t.messages.map((m, i) => (
+          <article key={i} className="border-t py-5">
+            <div className="flex gap-3">
+              <Avatar address={m.from} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-1">
+                  <strong>{m.from === t.account ? "You" : name(m.from)}</strong>
+                  <span className="text-xs text-muted-foreground">
+                    {date(m.at)} · {time(m.at)}
+                  </span>
                 </div>
-                <Separator />
-                <div className="flex max-h-[calc(100vh-500px)] flex-col overflow-scroll">
-                  <div className="flex flex-col gap-4 p-6">
-                    {thread.emails.map((email) => {
-                      return <EmailDisplay email={email} key={email.id} />;
-                    })}
-                  </div>
-                </div>
-                <div className="flex-1"></div>
-                <Separator className="mt-auto" />
-                <ReplyBox />
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
-              <div className="rounded-full bg-muted p-4">
-                <Inbox className="size-6 text-muted-foreground" />
-              </div>
-              <div className="text-center">
-                <h3 className="font-semibold">No message selected</h3>
-                <p className="text-sm text-muted-foreground">
-                  Choose a message from the list to view its contents
-                </p>
+                <details className="text-xs text-muted-foreground">
+                  <summary className="cursor-pointer">
+                    to {m.to === t.account ? "me" : m.to}
+                  </summary>
+                  From {m.from}
+                  {m.cc && " · Cc " + m.cc}
+                </details>
               </div>
             </div>
+            {m.html ? (
+              <div
+                className="prose-mail mt-4"
+                dangerouslySetInnerHTML={{ __html: clean(m.html) }}
+              />
+            ) : (
+              <p className="mt-4 whitespace-pre-wrap leading-relaxed">
+                {m.text}
+              </p>
+            )}
+          </article>
+        ))}
+        {t.draft && (
+          <div className="answer">
+            <strong>Draft to {t.draft.to || "…"}</strong>
+            <p>{t.draft.text}</p>
+          </div>
+        )}
+        {!trashed && (
+          <button
+            aria-label={t.draft ? "Edit draft" : "Reply"}
+            className="reply"
+            onClick={() => edit(t)}
+          >
+            {t.draft ? <PenLine /> : <Reply />}
+            {t.draft ? "Edit draft" : "Reply"}
+            <span className="ml-auto text-xs text-muted-foreground">
+              Guest mode · local only
+            </span>
+          </button>
+        )}
+      </div>
+      {more && (
+        <Modal
+          title="Conversation options"
+          description="Labels appear in the sidebar. Muted messages are marked read and filed in Done."
+          close={() => setMore(false)}
+        >
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (label.trim()) {
+                change({ labels: [...new Set([...t.labels, label.trim()])] });
+                setLabel("");
+              }
+            }}
+          >
+            <input
+              className="field"
+              placeholder="New label"
+              aria-label="New label"
+              maxLength={30}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+            />
+            <Button disabled={!label.trim()}>Add label</Button>
+          </form>
+          {t.labels.map((l) => (
+            <Button
+              variant="outline"
+              key={l}
+              onClick={() =>
+                change({ labels: t.labels.filter((x) => x !== l) })
+              }
+            >
+              Remove {l}
+            </Button>
+          ))}
+          {t.messages.length > 0 && (
+            <Button
+              variant="outline"
+              onClick={() =>
+                change({
+                  muted: !t.muted,
+                  unread: false,
+                  box: t.muted ? "Inbox" : "Done",
+                  wake: undefined,
+                })
+              }
+            >
+              {t.muted ? "Unmute and move to inbox" : "Mute thread"}
+            </Button>
           )}
-        </>
+        </Modal>
       )}
-    </div>
+    </section>
   );
-};
-
-export default ThreadDisplay;
+}
