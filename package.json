@@ -31,6 +31,7 @@
     "mimetext": "^3.0.28",
     "next": "16.5.3",
     "next-themes": "0.4.6",
+    "node-domexception": "file:./compat/node-domexception",
     "postal-mime": "^4.2.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -43,7 +44,7 @@
     "@types/node": "^22",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "eslint": "^9",
+    "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
     "postcss": "8.5.35",
     "prettier": "3.10.3",
@@ -57,5 +58,16 @@
     "onnxruntime-node": false,
     "protobufjs": false,
     "fsevents": false
+  },
+  "overrides": {
+    "eslint-plugin-import": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "eslint-plugin-react": {
+      "eslint": "$eslint"
+    }
   }
 }
