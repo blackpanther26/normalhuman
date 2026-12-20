@@ -7,12 +7,10 @@ export function useSuggestions(
   letter: Letter,
   context: string,
   request: RequestAI,
-  busy: boolean,
 ) {
   const [instructions, setInstructions] = useState("");
   const [result, setResult] = useState<Suggestion>();
   function suggest(complete: boolean) {
-    if (busy) return;
     setResult(undefined);
     const draft = letter.text.slice(-draftLimit).trim();
     const fallback = complete

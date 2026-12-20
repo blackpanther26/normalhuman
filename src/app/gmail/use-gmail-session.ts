@@ -3,9 +3,9 @@ import { Gmail } from "@/lib/gmail/api";
 import type { Profile } from "@/lib/gmail/types";
 import { forget, remember, restore } from "@/lib/gmail/session";
 import { clearIndex, dbName } from "@/lib/gmail/index";
-import { authorize, type Grant } from "@/lib/gmail/authorize";
+import { authorize, type Grant, type GoogleFlow } from "@/lib/gmail/authorize";
 type Session = { api: Gmail; profile: Profile; proof?: string };
-export function useGmailSession(clientId: string, withAI: boolean) {
+export function useGmailSession(clientId: string, flow: GoogleFlow) {
   const [restoring, setRestoring] = useState(Boolean(clientId));
   const [session, setSession] = useState<Session>();
   const [ready, setReady] = useState(false),
@@ -96,10 +96,10 @@ export function useGmailSession(clientId: string, withAI: boolean) {
       void restore(clientId).then(async (saved) => {
         if (attempt !== generation.current) return;
         if (saved) {
-          if (withAI && !saved.proof) await forget().catch(() => {});
+          if (flow === "code" && !saved.proof) await forget().catch(() => {});
           else
             await open(
-              { ...saved, proof: withAI ? saved.proof : undefined },
+              { ...saved, proof: flow === "code" ? saved.proof : undefined },
               attempt,
               saved.email,
               true,
@@ -108,7 +108,7 @@ export function useGmailSession(clientId: string, withAI: boolean) {
         if (attempt === generation.current) setRestoring(false);
       });
     return cancelSession;
-  }, [clientId, open, cancelSession, withAI]);
+  }, [clientId, open, cancelSession, flow]);
   useEffect(() => {
     if (!email || !session) return;
     const channel = new BroadcastChannel(dbName(email));
@@ -177,7 +177,7 @@ export function useGmailSession(clientId: string, withAI: boolean) {
         );
       }
     };
-    void authorize(clientId, withAI, email)
+    void authorize(clientId, flow, email)
       .then((grant) => {
         if (attempt === generation.current) return open(grant, attempt, email);
       })

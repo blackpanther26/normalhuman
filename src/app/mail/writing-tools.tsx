@@ -1,6 +1,5 @@
 import type { Editor } from "@tiptap/react";
 import type { KeyboardEvent } from "react";
-import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Result } from "@/lib/assist";
 import { maxPrompt } from "@/lib/generation";
@@ -31,7 +30,6 @@ export function WritingTools({
   suggest,
   result,
   clear,
-  busy = false,
   reply = false,
   hasDraft = false,
   demo = false,
@@ -42,7 +40,6 @@ export function WritingTools({
   suggest: Suggest;
   result?: Suggestion;
   clear: () => void;
-  busy?: boolean;
   reply?: boolean;
   hasDraft?: boolean;
   demo?: boolean;
@@ -71,18 +68,12 @@ export function WritingTools({
         onChange={(e) => setInstructions(e.target.value)}
       />
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size={size}
-          disabled={busy}
-          onClick={() => suggest(false)}
-        >
-          {demo && <Sparkles />} Suggest {reply ? "reply" : "draft"}
+        <Button variant="outline" size={size} onClick={() => suggest(false)}>
+          Suggest {reply ? "reply" : "draft"}
         </Button>
         <Button
           variant="outline"
           size={size}
-          disabled={busy}
           title="Ctrl or Cmd + J"
           onClick={() => suggest(true)}
         >

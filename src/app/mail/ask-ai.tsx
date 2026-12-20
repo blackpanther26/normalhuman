@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { demoResult, findSources, highlights, type Result } from "@/lib/assist";
 import type { Thread } from "@/lib/mail";
@@ -43,7 +43,7 @@ export default function AskAi({
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void ask(query);
+          ask(query);
         }}
       >
         <input
@@ -54,7 +54,7 @@ export default function AskAi({
           onChange={(e) => setQuery(e.target.value)}
         />
         <Button disabled={!query.trim()}>
-          <Sparkles />
+          <Search />
           Ask
         </Button>
       </form>

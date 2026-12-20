@@ -136,3 +136,106 @@ test("an unconfirmed Gmail draft stays open and can be saved again", async ({
   await click(page, "Save draft");
   await expect(page.getByText("Saved in Gmail Drafts.")).toBeVisible();
 });
+
+test("editing a draft loads its separate HTML body instead of saving the snippet", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.route("**/users/me/drafts/d1?*", (r) =>
+    r.fulfill({
+      json: {
+        message: {
+          id: "mrail",
+          threadId: "rail",
+          internalDate: "1700000000000",
+          snippet: "short preview",
+          payload: { mimeType: "text/html", body: { attachmentId: "body" } },
+        },
+      },
+    }),
+  );
+  await page.route("**/users/me/messages/mrail/attachments/body", (r) =>
+    r.fulfill({
+      json: {
+        data: Buffer.from(
+          "<p>Complete <strong>draft</strong> body</p>",
+        ).toString("base64url"),
+      },
+    }),
+  );
+  await click(page, "Drafts");
+  await expect(page.locator(".list .row")).toHaveCount(1);
+  await page.locator(".list .row").click();
+  await click(page, "Edit draft");
+  await expect(page.getByLabel("Message body")).toHaveText(
+    "Complete draft body",
+  );
+  await expect(page.getByLabel("Message body").locator("strong")).toHaveText(
+    "draft",
+  );
+});
+
+test("the composer freezes during a save and unlocks after an error", async ({
+  page,
+}) => {
+  await fixture(page);
+  await click(page, "Compose");
+  await page.getByLabel("Message body").fill("Keep my changes");
+  let resume!: () => void;
+  const pause = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route("**/users/me/drafts", async (r) => {
+    await pause;
+    await r.fulfill({ status: 503 });
+  });
+  await click(page, "Save draft");
+  try {
+    await expect(page.getByText("Working…")).toBeVisible();
+    const subject = page.getByLabel("Subject", { exact: true });
+    await subject.focus();
+    await expect(subject).not.toBeFocused();
+  } finally {
+    resume();
+  }
+  await expect(page.getByRole("alert")).toContainText("Check Drafts");
+  await page.getByLabel("Message body").fill("Keep editing");
+  await expect(page.getByLabel("Message body")).toHaveText("Keep editing");
+});
+
+test("a draft with a missing body cannot overwrite the original with a preview", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await page.route("**/users/me/drafts/d1?*", (r) =>
+    r.fulfill({
+      json: {
+        message: {
+          id: "mrail",
+          threadId: "rail",
+          internalDate: "1700000000000",
+          snippet: "short preview",
+          payload: { mimeType: "text/plain", body: { attachmentId: "plain" } },
+        },
+      },
+    }),
+  );
+  await page.route("**/users/me/messages/mrail/attachments/plain", (r) =>
+    r.fulfill({ status: 404 }),
+  );
+  await click(page, "Drafts");
+  await page.locator(".list .row").filter({ hasText: "short preview" }).click();
+  await click(page, "Edit draft");
+  await expect(page.locator(".gmail").getByRole("alert")).toContainText(
+    "load the full message",
+  );
+  await expect(page.getByLabel("Message body")).toHaveCount(0);
+  expect(state.drafts).toHaveLength(0);
+  await page.route("**/users/me/messages/mrail/attachments/plain", (r) =>
+    r.fulfill({
+      json: { data: Buffer.from("full draft text").toString("base64url") },
+    }),
+  );
+  await click(page, "Edit draft");
+  await expect(page.getByLabel("Message body")).toHaveText("full draft text");
+});

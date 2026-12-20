@@ -42,7 +42,7 @@ export type EventData =
       status: string;
       warning: string;
     }
-  | { kind: "error"; error: string };
+  | { kind: "error"; error: string; request?: number };
 export function compact(t: Conversation): Row | undefined {
   const messages = t.messages.filter(
     (m) => !m.labels.some((l) => ["SPAM", "TRASH", "DRAFT"].includes(l)),

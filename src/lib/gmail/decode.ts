@@ -21,6 +21,16 @@ export const bytes = (s: string) =>
   Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
     c.charCodeAt(0),
   );
+export function htmlText(text: string) {
+  // A detached template keeps scripts and remote resources inert.
+  const template = document.createElement("template");
+  template.innerHTML = text.replace(/<br\s*\/?>|<\/p>/gi, "\n");
+  template.content
+    .querySelectorAll("script,style,head")
+    .forEach((n) => n.remove());
+  return template.content.textContent?.trim() || "";
+}
+
 function parse(m: Message): Mail {
   const h = (key: string) =>
     decodeWords(
@@ -31,6 +41,7 @@ function parse(m: Message): Mail {
     rich: string[] = [];
   let html = "";
   let htmlPart: FilePart | undefined;
+  let textPart: FilePart | undefined;
   function walk(p: Part) {
     const b = p.body;
     const header = (key: string) =>
@@ -57,13 +68,9 @@ function parse(m: Message): Mail {
         location,
         size: b.size,
       };
-      if (
-        !attached &&
-        !p.filename &&
-        p.mimeType === "text/html" &&
-        b.attachmentId
-      )
-        htmlPart = part;
+      if (attached || p.filename || !b.attachmentId) files.push(part);
+      else if (p.mimeType === "text/html") htmlPart = part;
+      else if (p.mimeType === "text/plain") textPart = part;
       else files.push(part);
       return;
     }
@@ -81,13 +88,7 @@ function parse(m: Message): Mail {
       if (p.mimeType === "text/plain") plain.push(text);
       if (p.mimeType === "text/html") {
         html += text;
-        // A detached template keeps scripts and remote resources inert.
-        const template = document.createElement("template");
-        template.innerHTML = text.replace(/<br\s*\/?>|<\/p>/gi, "\n");
-        template.content
-          .querySelectorAll("script,style,head")
-          .forEach((n) => n.remove());
-        rich.push(template.content.textContent?.trim() || "");
+        rich.push(htmlText(text));
       }
     }
     p.parts?.forEach(walk);
@@ -97,6 +98,7 @@ function parse(m: Message): Mail {
     id: m.id,
     html,
     htmlPart,
+    textPart,
     from: h("from"),
     to: h("to"),
     cc: h("cc"),
@@ -105,6 +107,7 @@ function parse(m: Message): Mail {
     subject: h("subject"),
     at: Number(m.internalDate),
     text: plain.join("\n") || rich.join("\n") || m.snippet || "",
+    hasPlainBody: plain.length > 0,
     labels: m.labelIds || [],
     mid: h("message-id"),
     inReplyTo: h("in-reply-to"),

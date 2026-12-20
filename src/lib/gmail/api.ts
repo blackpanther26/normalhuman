@@ -15,9 +15,8 @@ export class Gmail extends GmailTransport {
     return this.request<Profile>("profile");
   }
   async labels() {
-    return (await this.request<{ labels: Label[] }>("labels")).labels.filter(
-      (l) => l.type === "user",
-    );
+    const { labels = [] } = await this.request<{ labels?: Label[] }>("labels");
+    return labels.filter((l) => l.type === "user");
   }
   label(name: string) {
     return this.request<Label>("labels", "POST", { name });
@@ -48,28 +47,37 @@ export class Gmail extends GmailTransport {
       draftId: id,
     };
   }
+  async threads(ids: string[], resource: "threads" | "drafts" = "threads") {
+    const removed: string[] = [];
+    const results = await pool(ids, async (id) => {
+      try {
+        return await (resource === "drafts" ? this.draft(id) : this.thread(id));
+      } catch (error) {
+        if (!(error instanceof GmailError) || error.status !== 404) throw error;
+        removed.push(id);
+      }
+    });
+    return { items: results.filter((item) => item !== undefined), removed };
+  }
   async list(folder: string, pageToken = "", query = "") {
     const params = new URLSearchParams({ maxResults: String(pageSize) });
     if (pageToken) params.set("pageToken", pageToken);
-    if (folder === "DRAFT") {
-      const r = await this.request<{
-        drafts?: { id: string }[];
-        nextPageToken?: string;
-      }>("drafts?" + params);
-      return {
-        items: await pool(r.drafts ?? [], ({ id }) => this.draft(id)),
-        next: r.nextPageToken,
-      };
+    const resource = folder === "DRAFT" ? "drafts" : "threads";
+    if (resource === "threads") {
+      if (folder !== "ALL") params.set("labelIds", folder);
+      if (query) params.set("q", query);
     }
-    if (folder !== "ALL") params.set("labelIds", folder);
-    if (query) params.set("q", query);
-    const r = await this.request<{
+    const page = await this.request<{
+      drafts?: { id: string }[];
       threads?: { id: string }[];
       nextPageToken?: string;
-    }>("threads?" + params);
+    }>(resource + "?" + params);
+    const ids = (page[resource] ?? []).map(({ id }) => id);
+    const { items, removed } = await this.threads(ids, resource);
     return {
-      items: await pool(r.threads || [], (t) => this.thread(t.id)),
-      next: r.nextPageToken,
+      items,
+      removed: resource === "threads" ? removed : [],
+      next: page.nextPageToken,
     };
   }
   async changes(cursor: string) {

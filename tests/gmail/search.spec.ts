@@ -88,3 +88,73 @@ test("restoring an expired history cursor fetches the recent page once", async (
   expect(state.history).toBe(1);
   expect(recentPages).toBe(1);
 });
+
+test("Gmail remains usable if the browser cannot start the search worker", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new Error("Worker unavailable");
+      }
+    } as unknown as typeof Worker;
+  });
+  await fixture(page);
+  await page.getByLabel("Search mail").fill("train");
+  await click(page, "Search");
+  await expect(page.locator(".index").getByRole("alert")).toContainText(
+    "Use Gmail search",
+  );
+  await expect(
+    page.getByRole("button", { name: "Retry semantic search" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Searching…")).toHaveCount(0);
+  await page.getByLabel("Search mode").selectOption("gmail");
+  const query = page.waitForRequest(
+    (req) => new URL(req.url()).searchParams.get("q") === "train",
+  );
+  await click(page, "Search");
+  await query;
+  await expect(page.locator(".list .row")).toHaveCount(3);
+});
+
+test("a late search failure cannot replace the next search results", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (data: {
+      kind: string;
+      request: number;
+    }) {
+      if (data.kind === "search" && data.request === 1) {
+        document.addEventListener(
+          "finish-first-search",
+          () =>
+            this.dispatchEvent(
+              new MessageEvent("message", {
+                data: { kind: "error", request: 1, error: "Outdated error" },
+              }),
+            ),
+          { once: true },
+        );
+        return;
+      }
+      post.call(this, data);
+    };
+  });
+  await fixture(page);
+  await expect(page.locator(".index")).toContainText("3 indexed");
+  const input = page.getByLabel("Search mail");
+  await input.fill("train");
+  await click(page, "Search");
+  await expect(page.getByText("Searching…")).toBeVisible();
+  await input.fill("basil");
+  await click(page, "Search");
+  await expect(page.locator(".list .row")).toContainText("Dinner plans");
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("finish-first-search")),
+  );
+  await expect(page.locator(".index")).not.toContainText("Outdated error");
+  await expect(page.locator(".list .row")).toContainText("Dinner plans");
+});

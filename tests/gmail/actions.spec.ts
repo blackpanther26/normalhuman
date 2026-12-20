@@ -144,3 +144,28 @@ test("creating a label trims its name, reports failure and permits retry", async
   await expect(page.locator(".gmail").getByRole("alert")).toHaveCount(0);
   expect(attempts).toEqual(["Receipts", "Receipts"]);
 });
+
+test("starring a local search result keeps the search and the draft list separate", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await expect(page.locator(".index")).toContainText("3 indexed");
+  await click(page, "Drafts");
+  const rows = page.locator(".list .row");
+  await expect(rows).toHaveCount(1);
+  await page.getByLabel("Search mail").fill("puppy");
+  await click(page, "Search");
+  await expect(page.getByText("Local results")).toBeVisible();
+  await rows.first().click();
+  await click(page, "Toggle star");
+  await expect(page.getByText("Updated in Gmail.")).toBeVisible();
+  expect(state.labels).toContain("STARRED");
+  await expect(page.getByText("Local results")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reply", exact: true }),
+  ).toBeVisible();
+  await click(page, "Clear");
+  await expect(rows).toHaveCount(1);
+  await rows.first().click();
+  await expect(page.getByRole("button", { name: "Edit draft" })).toBeVisible();
+});

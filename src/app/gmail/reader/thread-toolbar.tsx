@@ -6,7 +6,7 @@ import {
   MailOpen,
   Mail,
   Star,
-  Sparkles,
+  FileText,
 } from "lucide-react";
 import { IconButton } from "@/app/mail/common";
 import type { Mailbox } from "../mailbox/use-mailbox";
@@ -74,7 +74,7 @@ export default function ThreadToolbar({
             title="Summarize"
             onClick={summarize}
           >
-            <Sparkles aria-hidden />
+            <FileText aria-hidden />
             <span className="max-[390px]:hidden">Summarize</span>
           </button>
         </>

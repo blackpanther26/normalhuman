@@ -1,4 +1,5 @@
 "use client";
+import type { GoogleFlow } from "@/lib/gmail/authorize";
 import Script from "next/script";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
@@ -10,10 +11,10 @@ const Inbox = dynamic(() => import("./inbox"), {
 });
 export default function Connect({
   clientId,
-  aiEnabled,
+  flow,
 }: {
   clientId: string;
-  aiEnabled: boolean;
+  flow: GoogleFlow;
 }) {
   const {
     session,
@@ -27,7 +28,7 @@ export default function Connect({
     setError,
     connect,
     logout,
-  } = useGmailSession(clientId, aiEnabled);
+  } = useGmailSession(clientId, flow);
   return (
     <>
       {clientId && (
@@ -70,7 +71,7 @@ export default function Connect({
             <p>
               Read, organize and send mail directly through Google. Semantic
               search runs locally.
-              {aiEnabled &&
+              {flow === "code" &&
                 " Our server exchanges your Google code once for Gmail and optional AI. Only text you approve goes to Cloudflare."}{" "}
               Signing out clears the local search index.
             </p>

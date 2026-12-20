@@ -1,5 +1,7 @@
 import { gmailScope } from "./google-client";
 
+export type GoogleFlow = "code" | "token";
+
 export type Grant = {
   token: string;
   until: number;
@@ -32,7 +34,7 @@ async function exchange(code: string): Promise<Grant> {
 }
 
 // Start the popup synchronously from the user's click.
-export function authorize(clientId: string, withAI: boolean, email?: string) {
+export function authorize(clientId: string, flow: GoogleFlow, email?: string) {
   return new Promise<Grant>((resolve, reject) => {
     const oauth = window.google!.accounts.oauth2;
     const fail = () => reject(Error("Google authorization cancelled"));
@@ -41,7 +43,7 @@ export function authorize(clientId: string, withAI: boolean, email?: string) {
       include_granted_scopes: false,
       error_callback: fail,
     };
-    if (withAI) {
+    if (flow === "code") {
       oauth
         .initCodeClient({
           ...common,

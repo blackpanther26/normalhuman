@@ -37,7 +37,7 @@ export default function Composer({
     finish,
     validate,
   );
-  const writing = useSuggestions(letter, context, request, busy);
+  const writing = useSuggestions(letter, context, request);
 
   const editor = useMessageEditor(letter, (body) => {
     writing.clear();
@@ -60,6 +60,7 @@ export default function Composer({
     >
       <div
         className="composer space-y-4"
+        inert={busy}
         onKeyDown={autocompleteShortcut(writing.suggest)}
       >
         <div className="compose-addresses">
@@ -82,7 +83,6 @@ export default function Composer({
         <WritingTools
           {...writing}
           editor={editor}
-          busy={busy}
           reply={!!letter.inReplyTo}
           hasDraft={!!letter.text.trim()}
         />
@@ -92,7 +92,6 @@ export default function Composer({
           </p>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {busy && <p role="status">Working…</p>}
           <Button
             disabled={busy}
             variant="outline"
@@ -109,6 +108,7 @@ export default function Composer({
           </Button>
         </div>
       </div>
+      {busy && <p role="status">Working…</p>}
     </Modal>
   );
 }

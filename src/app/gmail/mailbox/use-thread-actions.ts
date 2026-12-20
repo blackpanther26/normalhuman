@@ -84,7 +84,7 @@ export function useThreadActions(
       if (e instanceof GmailError && e.status === 404) {
         feed([], [id]);
         index.clear();
-        setItems((list) => list.filter((t) => t.id !== id));
+        setItems((list) => list.filter((t) => t.draftId || t.id !== id));
       }
       fail(reason(e));
     } finally {
@@ -99,17 +99,20 @@ export function useThreadActions(
       await api.modify(current.id, on ? [label] : [], on ? [] : [label]);
       const updated = await api.thread(current.id);
       feed([updated]);
-      select((prev) => (prev?.id === updated.id ? updated : prev));
-      index.clear();
-      clearAnswer();
       const gone = folder !== "ALL" && !updated.labels.includes(folder);
-      if (gone && opening.current === seq) {
+      const visible = index.hits ? index.updateHit(updated) : !gone;
+      if (opening.current === seq) clearAnswer();
+      if (!visible && opening.current === seq) {
         select(undefined);
         setView("list");
+      } else {
+        select((prev) =>
+          prev?.id === updated.id && !prev.draftId ? updated : prev,
+        );
       }
       setItems((list) =>
         list.flatMap((t) =>
-          t.id !== updated.id ? [t] : gone ? [] : [updated],
+          t.draftId || t.id !== updated.id ? [t] : gone ? [] : [updated],
         ),
       );
       note("Updated in Gmail.");

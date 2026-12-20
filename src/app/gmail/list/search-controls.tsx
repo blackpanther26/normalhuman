@@ -66,29 +66,33 @@ export default function SearchControls({
         </div>
       </form>
       <div className="index" aria-live="polite">
-        <div className="index-status">
-          <span>
-            {index.info.count} indexed · {index.info.indexed} vectors
-          </span>
-          <span>{index.info.status}</span>
-        </div>
-        <div className="index-actions">
-          <button onClick={index.embed}>
-            {index.info.indexed
-              ? "Update semantic index"
-              : index.info.status.includes("unavailable")
-                ? "Retry semantic search"
-                : "Enable semantic search"}
-          </button>
-          {index.older && index.info.count < indexLimit && (
-            <button disabled={index.loading} onClick={index.more}>
-              {index.loading ? "Loading…" : "Index older mail"}
-            </button>
-          )}
-        </div>
-        {index.info.warning || index.problem ? (
+        {index.info && (
+          <>
+            <div className="index-status">
+              <span>
+                {index.info.count} indexed · {index.info.indexed} vectors
+              </span>
+              <span>{index.info.status}</span>
+            </div>
+            <div className="index-actions">
+              <button onClick={index.embed}>
+                {index.info.indexed
+                  ? "Update semantic index"
+                  : index.info.status.includes("unavailable")
+                    ? "Retry semantic search"
+                    : "Enable semantic search"}
+              </button>
+              {index.older && index.info.count < indexLimit && (
+                <button disabled={index.loading} onClick={index.more}>
+                  {index.loading ? "Loading…" : "Index older mail"}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {index.info?.warning || index.problem ? (
           <p role="alert">
-            {index.info.warning} {index.problem}
+            {index.info?.warning} {index.problem}
           </p>
         ) : null}
       </div>

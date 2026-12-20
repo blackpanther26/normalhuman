@@ -3,7 +3,7 @@ import type { Gmail } from "@/lib/gmail/api";
 import type { FilePart } from "@/lib/gmail/types";
 import { pool } from "@/lib/gmail/pool";
 import type { prepareEmail } from "@/lib/gmail/render";
-export const maxPartBytes = 5 * 1024 * 1024;
+import { maxPartBytes } from "@/lib/gmail/message-content";
 export function shell(remote: boolean) {
   return `<!doctype html><html><head>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data: ${remote ? "https:" : ""}; form-action 'none'; base-uri 'none'">

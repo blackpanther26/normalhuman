@@ -1,6 +1,6 @@
 # Where to make changes
 
-Start at [the home route](../src/app/mail/page.tsx), shared by `/` and `/mail/`. The server supplies the public Google client ID and a flag indicating AI availability. [Connect](../src/app/gmail/connect.tsx) displays the sign-in screen or opens [Inbox](../src/app/gmail/inbox.tsx), which assembles the three mailbox panels and dialogs.
+Start at [the home route](../src/app/mail/page.tsx), shared by `/` and `/mail/`. The server supplies the public Google client ID and the OAuth flow for this deployment. [Connect](../src/app/gmail/connect.tsx) displays the sign-in screen or opens [Inbox](../src/app/gmail/inbox.tsx), which assembles the three mailbox panels and dialogs.
 
 ## Gmail
 

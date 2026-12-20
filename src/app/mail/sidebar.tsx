@@ -7,7 +7,7 @@ import {
   Trash2,
   Clock,
   PenLine,
-  Sparkles,
+  Search,
   RotateCcw,
   Command,
   Mail,
@@ -92,7 +92,7 @@ export default function Sidebar({
       </nav>
       <div className="sidefoot">
         <button className="accent" onClick={ask}>
-          <Sparkles />
+          <Search />
           Ask your inbox
         </button>
         <button onClick={commands}>

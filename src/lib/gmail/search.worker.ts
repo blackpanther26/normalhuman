@@ -104,6 +104,7 @@ self.onmessage = (event: MessageEvent<Command>) => {
   void serialize(() => handle(event.data)).catch((e) =>
     post({
       kind: "error",
+      request: event.data.kind === "search" ? event.data.request : undefined,
       error:
         event.data.kind === "search"
           ? String(e.message)

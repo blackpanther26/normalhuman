@@ -1,5 +1,7 @@
 import type { Gmail } from "@/lib/gmail/api";
 import { addressParser } from "postal-mime";
+import { messageContent } from "@/lib/gmail/message-content";
+import { pool } from "@/lib/gmail/pool";
 import { empty } from "@/lib/gmail/compose";
 import type { Letter, Conversation } from "@/lib/gmail/types";
 
@@ -17,8 +19,11 @@ export async function prepareLetter(
   function prepared(letter: Letter, context = "") {
     return { letter, context };
   }
-  const m = current.messages.at(-1)!;
-  const content = current.messages.map((x) => x.text).join("\n");
+  const m = await messageContent(api, current.messages.at(-1)!);
+  const content = [
+    ...current.messages.slice(0, -1).map((x) => x.text),
+    m.text,
+  ].join("\n");
   if (action === "reply") {
     const sender = headerAddresses(m.from)[0];
     const to = headerAddresses(
@@ -36,7 +41,11 @@ export async function prepareLetter(
       content,
     );
   }
-  const files = await Promise.all(m.files.map((f) => api.file(f)));
+  if (m.htmlPart || m.textPart)
+    throw Error(
+      "Couldn’t load the full message. Retry before editing or forwarding.",
+    );
+  const files = await pool(m.files, (f) => api.file(f));
   if (action === "draft")
     return prepared({
       ...empty(),

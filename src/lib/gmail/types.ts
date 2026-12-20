@@ -22,6 +22,8 @@ export type Mail = {
   text: string;
   html: string;
   htmlPart?: FilePart;
+  textPart?: FilePart;
+  hasPlainBody: boolean;
   labels: string[];
   mid: string;
   inReplyTo: string;

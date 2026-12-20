@@ -3,7 +3,8 @@ import { useTheme } from "next-themes";
 import { FileText, ImageIcon, Palette } from "lucide-react";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Mail } from "@/lib/gmail/types";
-import { shell, maxPartBytes, useMessageFrame } from "./use-message-frame";
+import { shell, useMessageFrame } from "./use-message-frame";
+import { messageContent } from "@/lib/gmail/message-content";
 import { prepareEmail } from "@/lib/gmail/render";
 
 type Props = {
@@ -131,24 +132,21 @@ function Text({ mail }: { mail: Mail }) {
 }
 export default function MessageBody(props: Props) {
   const { mail, api } = props;
-  const [loaded, setLoaded] = useState<{ id: string; html: string }>();
+  const [loaded, setLoaded] = useState<Mail>();
   useEffect(() => {
-    const part = mail.htmlPart;
-    if (mail.html || !part || (part.size || 0) > maxPartBytes) return;
+    if (!mail.htmlPart && !mail.textPart) return;
     let active = true;
-    void api
-      .file(part)
-      .then((f) => (f.size > maxPartBytes ? "" : f.text()))
-      .then((html) => {
-        if (active) setLoaded({ id: mail.id, html });
-      })
-      .catch(() => {
-        /* Keep the plain text fallback. */
-      });
+    void messageContent(api, mail).then((full) => {
+      if (active) setLoaded(full);
+    });
     return () => {
       active = false;
     };
   }, [mail, api]);
-  const html = mail.html || (loaded?.id === mail.id ? loaded.html : "");
-  return html ? <Formatted {...props} html={html} /> : <Text mail={mail} />;
+  const content = loaded?.id === mail.id ? loaded : mail;
+  return content.html ? (
+    <Formatted {...props} mail={content} html={content.html} />
+  ) : (
+    <Text mail={content} />
+  );
 }

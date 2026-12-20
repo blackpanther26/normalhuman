@@ -34,7 +34,7 @@ export function useThreadList(
             : result.items,
         );
         setNext(result.next || "");
-        feed(result.items);
+        feed(result.items, result.removed);
         if (!page)
           select(
             (prev) =>

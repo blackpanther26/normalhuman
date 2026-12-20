@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Reply, Inbox, Sparkles, PenLine } from "lucide-react";
+import { Reply, Inbox, FileText, PenLine } from "lucide-react";
 import ThreadActions from "./thread-actions";
 import { Avatar, clean, date, time } from "./common";
 import { type Thread, name } from "@/lib/mail";
@@ -47,13 +47,12 @@ export default function ThreadDisplay({
           {t.messages.length > 0 && (
             <button
               className="accent ml-auto flex items-center gap-1.5 text-[13px] font-medium"
-
               onClick={() => {
                 if (summary) return setSummary(undefined);
                 setSummary(demoResult(highlights(t)));
               }}
             >
-              <Sparkles />
+              <FileText />
               {summary ? "Hide summary" : "Summarize"}
             </button>
           )}

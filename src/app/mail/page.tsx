@@ -8,7 +8,7 @@ export default async function Home() {
   return (
     <Connect
       clientId={googleClientId()}
-      aiEnabled={!!cloudflare() && !!googleConfig()}
+      flow={cloudflare() && googleConfig() ? "code" : "token"}
     />
   );
 }
