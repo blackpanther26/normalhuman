@@ -1,0 +1,51 @@
+.tools {
+  padding: 5px;
+}
+.tools button {
+  padding: 5px;
+  border-radius: 5px;
+}
+.tools button:hover,
+.tools button.is-active {
+  background: var(--shade);
+}
+.tools button:disabled {
+  opacity: 0.4;
+}
+.tiptap {
+  min-height: 130px;
+  max-height: 32dvh;
+  overflow: auto;
+  padding: 12px;
+}
+.prose-mail {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.prose-mail ul {
+  list-style: disc;
+  padding-left: 22px;
+}
+.prose-mail ol {
+  list-style: decimal;
+  padding-left: 22px;
+}
+.prose-mail blockquote {
+  border-left: 3px solid var(--ink);
+  padding-left: 10px;
+}
+.prose-mail pre {
+  white-space: pre-wrap;
+}
+.prose-mail :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: bold;
+}
+.prose-mail h1 {
+  font-size: 1.6em;
+}
+.prose-mail h2 {
+  font-size: 1.4em;
+}
+.prose-mail h3 {
+  font-size: 1.25em;
+}

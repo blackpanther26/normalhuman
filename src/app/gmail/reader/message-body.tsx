@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useState } from "react";
+import { useTheme } from "next-themes";
+import type { Gmail } from "@/lib/gmail/api";
+import type { Mail } from "@/lib/gmail/types";
+import { shell, maxPartBytes, useMessageFrame } from "./use-message-frame";
+import { prepareEmail } from "@/lib/gmail/render";
+
+type Props = {
+  mail: Mail;
+  api: Gmail;
+  showImages: boolean;
+  setShowImages: (show: boolean) => void;
+};
+function Formatted({
+  mail,
+  api,
+  html,
+  showImages,
+  setShowImages,
+}: Props & { html: string }) {
+  const prepared = useMemo(() => {
+    try {
+      return prepareEmail(html, mail.files);
+    } catch {
+      return null;
+    }
+  }, [html, mail.files]);
+  const [plain, setPlain] = useState(false);
+  const [once, setOnce] = useState(false);
+  const remote = showImages || once;
+  const { resolvedTheme } = useTheme();
+  const [original, setOriginal] = useState(false);
+  const dark = resolvedTheme === "dark" && !original;
+  const { ref, markReady, failed, setFailed, setRetry } = useMessageFrame(
+    api,
+    prepared,
+    plain,
+    remote,
+    dark,
+  );
+  const hasRemote = prepared?.images.some((img) => img.urls.length > 0);
+  if (
+    !prepared ||
+    (!prepared.body.textContent?.trim() && !prepared.images.length)
+  )
+    return <Text mail={mail} />;
+  return (
+    <div className="min-w-0">
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <button className="underline" onClick={() => setPlain(!plain)}>
+          {plain ? "Show formatted email" : "Plain text"}
+        </button>
+        {!plain && resolvedTheme === "dark" && (
+          <button className="underline" onClick={() => setOriginal(!original)}>
+            {original ? "Dark email" : "Original colors"}
+          </button>
+        )}
+        {!plain && hasRemote && !remote && (
+          <button
+            className="accent font-semibold"
+            onClick={() => {
+              setFailed(false);
+              setOnce(true);
+            }}
+          >
+            Show images
+          </button>
+        )}
+        {!plain && hasRemote && (
+          <label className="flex cursor-pointer items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={showImages}
+              onChange={(e) => {
+                setOnce(false);
+                setFailed(false);
+                setShowImages(e.target.checked);
+              }}
+            />
+            Show images for this session
+          </label>
+        )}
+        {!plain && hasRemote && !remote && (
+          <span className="basis-full">
+            External images can tell senders when you open mail.
+          </span>
+        )}
+        {!plain && failed && (
+          <span>
+            Some images are unavailable.{" "}
+            <button
+              className="accent underline"
+              onClick={() => {
+                setFailed(false);
+                setRetry((n) => n + 1);
+              }}
+            >
+              Retry images
+            </button>
+          </span>
+        )}
+      </div>
+      {plain ? (
+        <Text mail={mail} />
+      ) : (
+        <iframe
+          key={String(remote)}
+          title="Formatted email"
+          sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          className="block w-full rounded-md border bg-background"
+          srcDoc={shell(remote)}
+          ref={ref}
+          onLoad={() => markReady((v) => v + 1)}
+        />
+      )}
+    </div>
+  );
+}
+function Text({ mail }: { mail: Mail }) {
+  return <p className="whitespace-pre-wrap leading-relaxed">{mail.text}</p>;
+}
+export default function MessageBody(props: Props) {
+  const { mail, api } = props;
+  const [loaded, setLoaded] = useState<{ id: string; html: string }>();
+  useEffect(() => {
+    const part = mail.htmlPart;
+    if (mail.html || !part || (part.size || 0) > maxPartBytes) return;
+    let active = true;
+    void api
+      .file(part)
+      .then((f) => (f.size > maxPartBytes ? "" : f.text()))
+      .then((html) => {
+        if (active) setLoaded({ id: mail.id, html });
+      })
+      .catch(() => {
+        /* Keep the plain text fallback. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [mail, api]);
+  const html = mail.html || (loaded?.id === mail.id ? loaded.html : "");
+  return html ? <Formatted {...props} html={html} /> : <Text mail={mail} />;
+}

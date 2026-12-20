@@ -1,0 +1,100 @@
+import { ChevronDown } from "lucide-react";
+import { Avatar, date } from "@/app/mail/common";
+import { Button } from "@/components/ui/button";
+import type { Mailbox } from "../mailbox/use-mailbox";
+type Props = Pick<
+  Mailbox,
+  | "index"
+  | "items"
+  | "current"
+  | "loadingId"
+  | "choose"
+  | "loadMore"
+  | "hasMore"
+> & { busy: boolean; email: string };
+export default function ConversationList({
+  index,
+  items,
+  current,
+  loadingId,
+  choose,
+  loadMore,
+  hasMore,
+  busy,
+  email,
+}: Props) {
+  const entries =
+    index.hits ??
+    items.map((t) => ({
+      id: t.id,
+      draftId: t.draftId,
+      subject: t.messages.at(-1)?.subject,
+      from: t.messages.at(-1)?.from,
+      body: t.messages.at(-1)?.text,
+      at: t.messages.at(-1)?.at,
+      unread: t.labels.includes("UNREAD"),
+    }));
+  return (
+    <>
+      {" "}
+      {!entries.length && !busy && (
+        <p className="empty">
+          {index.pending
+            ? "Searching…"
+            : index.hits
+              ? "No local matches. Try Gmail search."
+              : "No messages here."}
+        </p>
+      )}
+      {entries.map((r, i) => (
+        <button
+          key={("draftId" in r && r.draftId) || r.id}
+          aria-current={current?.id === r.id}
+          className={"row " + (current?.id === r.id ? "chosen" : "")}
+          onClick={() => choose(r.id, index.hits ? undefined : items[i])}
+        >
+          <Avatar address={r.from || email} />
+          <span className="min-w-0 flex-1 space-y-1 text-left">
+            <span className="flex items-center gap-2">
+              <strong
+                title={r.from || email}
+                className="truncate font-semibold"
+              >
+                {(r.from || email)
+                  .replace(/\s*<[^<>]+>$/, "")
+                  .replace(/^"(.*)"$/, "$1")
+                  .trim() ||
+                  r.from ||
+                  email}
+              </strong>
+              {r.unread && <span aria-label="Unread" className="dot" />}
+              {loadingId === r.id && <small role="status">Opening…</small>}
+              <small className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
+                {r.at && date(r.at)}
+              </small>
+            </span>
+            <span className="block truncate font-medium" title={r.subject}>
+              {r.subject || "(No subject)"}
+            </span>
+            <span className="line-clamp-2 text-xs text-muted-foreground">
+              {r.body
+                ?.slice(0, 800)
+                .replace(/\[image:[^\]]*\]|<!--.*?-->|<!\[.*?\]>/gi, " ")
+                .trim()}
+            </span>
+          </span>
+        </button>
+      ))}
+      {!index.hits && hasMore && (
+        <Button
+          variant="outline"
+          className="load-more"
+          disabled={busy}
+          onClick={loadMore}
+        >
+          <ChevronDown /> Load more
+        </Button>
+      )}
+    </>
+  );
+}

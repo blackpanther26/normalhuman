@@ -1,0 +1,96 @@
+.compose-addresses {
+  display: grid;
+  gap: 8px;
+}
+.compose-addresses label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.compose-addresses label > span {
+  width: 60px;
+  flex: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 14px;
+}
+.compose-addresses input,
+.compose-body {
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+}
+.compose-addresses input {
+  font-size: 14px;
+  min-height: 40px;
+}
+.compose-addresses input:read-only {
+  background: var(--paper);
+}
+.compose-body {
+  overflow: hidden;
+}
+.compose-body .tools {
+  padding: 8px;
+  gap: 3px;
+  border-bottom: 1px solid hsl(var(--border));
+  background: var(--paper);
+}
+.compose-body .tools button {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 30px;
+}
+.compose-body .tools button svg {
+  width: 16px;
+  height: 16px;
+}
+.compose-body .tiptap {
+  margin: 0;
+  padding: 14px;
+  min-height: 144px;
+  font-size: 15px;
+}
+.compose-body .tiptap:focus-visible,
+.compose-addresses input:focus-visible {
+  outline: none;
+}
+.compose-body:has(.tiptap:focus-visible),
+.compose-addresses input:focus-visible {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.attachment-trigger,
+.attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  font-size: 13px;
+  border-radius: 7px;
+  max-width: 100%;
+  cursor: pointer;
+  color: var(--ink);
+}
+.attachment-trigger {
+  position: relative;
+  font-weight: 500;
+  padding: 5px 8px;
+}
+.attachment-trigger:hover,
+.attachment-chip {
+  background: var(--shade);
+}
+.attachment-chip {
+  padding: 5px 10px;
+}
+.attachment-trigger:focus-within {
+  outline: 2px solid var(--ink);
+}
+[role="dialog"] {
+  scroll-padding: 16px;
+}
+[role="dialog"] :is(input, textarea, select, button):focus-visible {
+  border-radius: 7px;
+}

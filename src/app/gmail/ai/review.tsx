@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { Result } from "@/lib/assist";
 import { maxPrompt, maxContext, type Task } from "@/lib/generation";
-import { Modal } from "../mail/common";
+import { Modal } from "@/app/mail/common";
+import type { Job } from "./job";
+import { useGeneration } from "./use-generation";
 
 const labels: Record<Task, string> = {
   summary: "Summarize thread",
@@ -11,49 +12,7 @@ const labels: Record<Task, string> = {
   draft: "Suggest draft",
   complete: "Autocomplete",
 };
-type Job = {
-  task: Task;
-  prompt: string;
-  context: string;
-  fallback: string;
-  done: (result: Result) => void;
-};
-export type RequestAI = (job: Job) => void;
-function local(job: Job, reason: string) {
-  job.done({ source: "Local rules · " + reason, text: job.fallback });
-}
-
-export function useAssistant(
-  clientId: string,
-  email: string,
-  enabled: boolean,
-  locked: boolean,
-) {
-  const [job, setJob] = useState<Job>();
-  const [credential, setCredential] = useState("");
-  if (locked && (job || credential)) {
-    setJob(undefined);
-    setCredential("");
-  }
-  const request: RequestAI = (next) => {
-    if (locked) return;
-    if (!enabled) return local(next, "Cloudflare AI is not configured");
-    setJob(next);
-  };
-  const review = job && !locked && (
-    <Review
-      job={job}
-      email={email}
-      clientId={clientId}
-      credential={credential}
-      signIn={setCredential}
-      close={() => setJob(undefined)}
-    />
-  );
-  return { request, review };
-}
-
-function Review({
+export function Review({
   job,
   email,
   clientId,
@@ -71,11 +30,17 @@ function Review({
   const { task } = job;
   const [context, edit] = useState(job.context.slice(0, maxContext));
   const [prompt, instruct] = useState(job.prompt.slice(0, maxPrompt));
-  const [busy, setBusy] = useState(false);
-  const [error, fail] = useState("");
+
+  const { busy, error, generate } = useGeneration({
+    job,
+    email,
+    credential,
+    signIn,
+    close,
+    prompt,
+    context,
+  });
   const button = useRef<HTMLDivElement>(null);
-  const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
     if (credential || !button.current) return;
     const id = window.google?.accounts.id;
@@ -95,56 +60,6 @@ function Review({
     };
   }, [credential, clientId, signIn]);
 
-  async function generate() {
-    if (pending.current || !credential) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
-    fail("");
-    try {
-      const response = await fetch("/api/write/", {
-        method: "POST",
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.any([
-          controller.signal,
-          AbortSignal.timeout(30000),
-        ]),
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + credential,
-        },
-        body: JSON.stringify({
-          task,
-          prompt,
-          context,
-          account: email,
-          consent: true,
-        }),
-      });
-      if (controller.signal.aborted) return;
-      if (response.status === 401 || response.status === 403) {
-        signIn("");
-        return fail(
-          "Verify the same Google account and check the AI allowlist.",
-        );
-      }
-      if (response.status === 429)
-        return fail("AI limit reached. Try again later or use local rules.");
-      if (!response.ok) throw Error();
-      const { text } = await response.json();
-      if (typeof text !== "string" || !text.trim()) throw Error();
-      if (controller.signal.aborted) return;
-      job.done({ source: "Cloudflare Workers AI · Review before use", text });
-      close();
-    } catch {
-      if (!controller.signal.aborted)
-        fail("No AI result. Try again or use local rules.");
-    } finally {
-      pending.current = null;
-      setBusy(false);
-    }
-  }
   const valid =
     (prompt.trim() || context.trim()) &&
     (task !== "ask" || (prompt.trim() && context.trim())) &&
@@ -214,7 +129,10 @@ function Review({
             variant="outline"
             disabled={busy}
             onClick={() => {
-              local(job, "No AI request needed");
+              job.done({
+                source: "Local rules · No AI request needed",
+                text: job.fallback,
+              });
               close();
             }}
           >

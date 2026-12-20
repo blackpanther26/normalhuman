@@ -1,14 +1,15 @@
-import { useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { RequestAI } from "./assistant";
+import type { RequestAI } from "../ai/job";
 import { maxPrompt } from "@/lib/generation";
-import { type Result } from "@/lib/assist";
-import { recipients, type Gmail, type Letter } from "@/lib/gmail/api";
-import TipTapMenuBar from "../mail/editor-menubar";
-import { Modal, clean } from "../mail/common";
+import type { Gmail } from "@/lib/gmail/api";
+import type { Letter } from "@/lib/gmail/types";
+import { useDelivery } from "./use-delivery";
+import { useSuggestions } from "./use-suggestions";
+import TipTapMenuBar from "@/app/mail/editor-menubar";
+import { Modal, clean } from "@/app/mail/common";
 
 export default function Composer({
   api,
@@ -27,10 +28,9 @@ export default function Composer({
   finish: (status: string) => void;
   request: RequestAI;
 }) {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [result, setResult] = useState<Result>();
+  const { busy, error, submit } = useDelivery(api, email, letter, finish);
+  const { instructions, setInstructions, result, setResult, suggest } =
+    useSuggestions(letter, context, request, busy);
 
   const editor = useEditor({
     extensions: [StarterKit],
@@ -54,91 +54,6 @@ export default function Composer({
         html: clean(editor.getHTML()),
       }),
   });
-  function suggest(complete: boolean) {
-    if (busy) return;
-    const fallback = complete
-      ? letter.text.endsWith("?")
-        ? "\n\nThank you for your help."
-        : "\n\nPlease let me know if you have any questions."
-      : "Hello,\n\n" +
-        (letter.inReplyTo ? "Thanks for your message. " : "") +
-        (instructions ||
-          "Could you confirm the next steps regarding " +
-            letter.subject +
-            "?") +
-        "\n\nBest,";
-    const excerpts = [
-      letter.subject && "Subject: " + letter.subject.slice(0, 200),
-      !complete &&
-        letter.inReplyTo &&
-        context &&
-        "Thread: " + context.slice(-1700),
-      letter.text && "Draft: " + letter.text.slice(-2000),
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-    request({
-      task: complete ? "complete" : letter.inReplyTo ? "reply" : "draft",
-      prompt: instructions,
-      context: excerpts,
-      fallback,
-      done: (result) => {
-        if (
-          complete &&
-          letter.text &&
-          !/\s$/.test(letter.text) &&
-          /^[\p{L}\p{N}]/u.test(result.text)
-        )
-          result = { ...result, text: " " + result.text };
-        setResult(result);
-      },
-    });
-  }
-  async function submit(send: boolean) {
-    if (busy) return;
-    if (send) {
-      try {
-        const addresses = [
-          ...recipients(letter.to),
-          ...recipients(letter.cc),
-          ...recipients(letter.bcc),
-        ];
-        if (!letter.to.trim() || !letter.text.trim())
-          return setError("Add a recipient and message text.");
-        if (
-          !confirm(
-            "Send a real email from " +
-              email +
-              " to " +
-              addresses.join(", ") +
-              "?",
-          )
-        )
-          return;
-      } catch {
-        return setError("Check recipient addresses.");
-      }
-    }
-    setBusy(true);
-    setError("");
-    try {
-      if (send) {
-        await api.send(email, letter);
-        finish("Gmail accepted the message.");
-      } else {
-        await api.save(email, letter);
-        finish("Saved in Gmail Drafts.");
-      }
-    } catch (e) {
-      setError(
-        (e instanceof Error ? e.message : "Operation failed.") +
-          (send
-            ? " Delivery unconfirmed. Check Gmail Sent before retrying."
-            : " Check Drafts before retrying."),
-      );
-      setBusy(false);
-    }
-  }
   return (
     <Modal
       title={

@@ -1,0 +1,54 @@
+/* Keep selection outlines away from the list dividers and pagination. */
+.message-list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 10px;
+  padding-bottom: 20px;
+  scroll-padding-block: 8px;
+}
+.message-list .row + .row {
+  margin-top: 5px;
+}
+.message-list .row {
+  margin-inline: 10px;
+  width: calc(100% - 20px);
+}
+.message-list .load-more {
+  display: flex;
+  margin: 14px auto 2px;
+  padding-inline: 20px;
+  color: var(--ink);
+  border-radius: 9px;
+}
+.message-list .load-more:hover {
+  background: var(--shade);
+}
+.row.chosen:focus-visible {
+  outline-offset: -3px;
+}
+.index-status,
+.index-actions,
+.search-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.index-status {
+  justify-content: space-between;
+}
+.index-actions {
+  margin-top: 3px;
+}
+.search-options {
+  gap: 8px;
+}
+.search-options select {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.search-options .search-submit {
+  height: 34px;
+  padding-inline: 16px;
+}

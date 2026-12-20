@@ -1,0 +1,86 @@
+@media (max-width: 960px) {
+  .gmail .bar {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .gmail .reader .bar select {
+    flex: 1 1 80px;
+    min-width: 80px;
+  }
+  .gmail .bar .accent {
+    font-size: 13px;
+  }
+  .gmail .reading h2 {
+    font-size: 21px;
+  }
+  .gmail .bar,
+  .gmail .sidefoot {
+    flex-shrink: 0;
+  }
+  .gmail .sidebar nav button {
+    min-height: 42px;
+  }
+  .gmail .sidebar .brand {
+    margin-bottom: 8px;
+  }
+  .gmail-grid > .list {
+    border-inline: 0;
+  }
+  .gmail .index-actions button {
+    padding-block: 5px;
+  }
+  .compose-addresses input,
+  .compose-body .tiptap {
+    font-size: 16px;
+  }
+  .compose-body .tools button {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 420px) {
+  .compose-addresses label {
+    gap: 6px;
+  }
+  .compose-addresses label > span {
+    width: 50px;
+    font-size: 13px;
+  }
+  .composer > .flex > button {
+    padding-inline: 10px;
+  }
+  .gmail .reading {
+    padding-inline: 14px;
+  }
+  .gmail .index-status {
+    font-size: 11px;
+    column-gap: 6px;
+  }
+  .search-options {
+    gap: 6px;
+  }
+  .search-options .search-submit {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 540px) {
+  .gmail-grid > .sidebar,
+  .gmail-grid > .list {
+    overflow-y: auto;
+  }
+  .gmail .sidebar nav,
+  .gmail .list > * {
+    flex: none;
+    overflow: visible;
+  }
+  .gmail .brand {
+    height: 52px;
+  }
+  .gmail .bar {
+    min-height: 48px;
+    padding-block: 5px;
+  }
+  .gmail .reading {
+    padding-top: 14px;
+  }
+}

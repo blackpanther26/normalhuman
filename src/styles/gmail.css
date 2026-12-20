@@ -1,0 +1,97 @@
+.gmail select {
+  background: hsl(var(--background));
+  border-radius: 7px;
+  border: 1px solid hsl(var(--border));
+  font-size: 13px;
+  padding: 6px 8px;
+  min-height: 34px;
+  max-width: 100%;
+}
+.gmail .row {
+  overflow-wrap: anywhere;
+}
+.gmail .row .avatar {
+  text-overflow: clip;
+  overflow: hidden;
+}
+.gmail .notice {
+  padding: 9px 14px;
+  color: var(--ink);
+  background: var(--shade);
+  font-size: 13px;
+}
+.gmail .bar {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 63px;
+  padding: 10px 16px;
+  gap: 8px;
+}
+.gmail .reading {
+  flex: 1;
+  min-height: 0;
+}
+.gmail .index {
+  font-size: 12px;
+  padding: 9px 16px;
+  color: hsl(var(--muted-foreground));
+  border-block: 1px solid hsl(var(--border));
+  overflow-wrap: anywhere;
+}
+.gmail .index button {
+  color: var(--ink);
+  padding: 3px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gmail .sidefoot button {
+  padding: 6px 10px;
+}
+.gmail .sidebar > :not(nav) {
+  flex-shrink: 0;
+}
+.gmail .sidebar nav {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 12px;
+  overflow-y: auto;
+}
+.gmail .sidefoot {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gmail .sidefoot p {
+  margin-bottom: 4px;
+}
+.gmail .panel {
+  min-height: 0;
+}
+.gmail-grid {
+  display: grid;
+  grid-template-columns: clamp(200px, 19vw, 280px) minmax(310px, 31vw) minmax(
+      0,
+      1fr
+    );
+}
+.gmail-grid > .panel {
+  min-width: 0;
+  overflow: hidden;
+}
+@media (max-width: 960px) {
+  .gmail-grid {
+    display: block;
+  }
+  .gmail-grid > .panel {
+    display: none;
+  }
+  .gmail-grid.show-menu > .sidebar,
+  .gmail-grid.show-list > .list,
+  .gmail-grid.show-read > .reader {
+    display: flex;
+  }
+}
+
+.gmail .sidefoot button[aria-label="Toggle theme"] {
+  margin-top: 6px;
+}

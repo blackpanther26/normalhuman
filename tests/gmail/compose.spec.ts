@@ -1,0 +1,69 @@
+import { test, expect } from "@playwright/test";
+import { fixture, click } from "./fixture";
+import PostalMime from "postal-mime";
+test("mocked Gmail reply, threading, attachment, forward and draft", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await page.locator(".list .row").first().click();
+  await expect(page.getByRole("button", { name: "Mark unread" })).toBeVisible();
+  await expect.poll(() => state.reads).toBe(1);
+  await click(page, "Reply");
+  await expect(page.getByLabel("To", { exact: true })).toHaveValue(
+    "lee@example.net",
+  );
+  await page.getByLabel("Message body").fill("Yes, thank you!");
+  await page.getByLabel("Attach files").setInputFiles({
+    name: "hello.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("example"),
+  });
+  page.once("dialog", (d) => d.dismiss());
+  await click(page, "Send via Gmail");
+  expect(state.sent).toHaveLength(0);
+  page.once("dialog", (d) => d.accept());
+  await click(page, "Send via Gmail");
+  await expect(page.getByText("Gmail accepted the message.")).toBeVisible();
+  expect(state.sent[0]?.threadId).toBe("rail");
+  const sent = await PostalMime.parse(
+    Buffer.from(state.sent[0]!.raw, "base64url"),
+  );
+  expect(sent.inReplyTo).toBe("<original@example.net>");
+  expect(sent.attachments[0]?.filename).toBe("hello.txt");
+  expect(sent.text).toContain("Yes, thank you!");
+  await page.locator(".list .row").first().click();
+  await click(page, "Forward");
+  await page.getByLabel("To", { exact: true }).fill("pat@example.net");
+  await click(page, "Save draft");
+  await expect(page.getByText("Saved in Gmail Drafts.")).toBeVisible();
+  expect(state.drafts).toHaveLength(1);
+  await page.locator(".list .row").first().click();
+  await click(page, "Edit draft");
+  await expect(page.getByLabel("Subject", { exact: true })).toHaveValue(
+    "Veterinary appointment",
+  );
+});
+test("mobile Gmail mock and failed send keep the draft editable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  const state = await fixture(page);
+  await page.locator(".list .row").first().click();
+  await expect(page.locator(".reader article")).toContainText("train departs");
+  await click(page, "Back to list");
+  await click(page, "Compose");
+  await page.getByLabel("To", { exact: true }).fill("friend@example.net");
+  await page.getByLabel("Subject", { exact: true }).fill("A note");
+  await page.getByLabel("Message body").fill("Still here");
+  state.sendFailure = true;
+  page.once("dialog", (d) => d.accept());
+  await click(page, "Send via Gmail");
+  await expect(page.getByText(/Delivery unconfirmed/)).toBeVisible();
+  await expect(page.getByLabel("Message body")).toHaveText("Still here");
+  expect(state.sent).toHaveLength(0);
+  expect(
+    await page
+      .getByRole("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});

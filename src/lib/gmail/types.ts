@@ -1,0 +1,50 @@
+export type Profile = { emailAddress: string; historyId: string };
+export type Label = { id: string; name: string; type: string };
+export type FilePart = {
+  cid?: string;
+  location?: string;
+  size?: number;
+  message: string;
+  name: string;
+  id?: string;
+  data?: string;
+  type: string;
+};
+export type Mail = {
+  id: string;
+  from: string;
+  to: string;
+  cc: string;
+  bcc: string;
+  replyTo: string;
+  subject: string;
+  at: number;
+  text: string;
+  html: string;
+  htmlPart?: FilePart;
+  labels: string[];
+  mid: string;
+  inReplyTo: string;
+  references: string;
+  files: FilePart[];
+};
+export type Conversation = {
+  id: string;
+  messages: Mail[];
+  labels: string[];
+  version: string;
+  draftId?: string;
+};
+export type Letter = {
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  text: string;
+  html: string;
+  files: File[];
+  threadId?: string;
+  draftId?: string;
+  inReplyTo?: string;
+  references?: string;
+};

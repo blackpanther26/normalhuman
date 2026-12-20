@@ -1,4 +1,13 @@
 import "@/styles/globals.css";
+import "@/styles/mail-controls.css";
+import "@/styles/reader.css";
+import "@/styles/rich-text.css";
+import "@/styles/panels.css";
+import "@/styles/login.css";
+import "@/styles/gmail.css";
+import "@/styles/message-list.css";
+import "@/styles/composer.css";
+import "@/styles/responsive.css";
 import { GeistSans } from "geist/font/sans";
 import { type Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
