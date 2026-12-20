@@ -29,4 +29,4 @@ npm start
 
 Playwright starts the production server on port 3287 with a mock client ID. Tests intercept Google authorization, Gmail and AI calls. They need no mailbox or API key. They never deliver mail. If Chrome is unavailable, run `npx playwright install chromium` and `PW_BROWSER=chromium npm test`.
 
-[Audit](docs/AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) · [Code guide](docs/CODEBASE_GUIDE.md) · [AI features](docs/AI_FEATURES.md) · [Deployment and quotas](docs/DEPLOYMENT.md) · [Interview prep](docs/INTERVIEW_PREP.md)
+[Audit](docs/AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) · [Code guide](docs/CODEBASE_GUIDE.md) · [AI features](docs/AI_FEATURES.md) · [Deployment and quotas](docs/DEPLOYMENT.md)

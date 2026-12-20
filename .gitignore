@@ -53,4 +53,10 @@ yarn-error.log*
 /public/models/
 /public/ort/
 
-.vscode
+.vscode/
+
+# Keep new notes local. Existing tracked project guides stay versioned.
+/docs/
+interview*.md
+Interview*.md
+INTERVIEW*.md
