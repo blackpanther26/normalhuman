@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { folders } from "./sidebar";
-import { Modal } from "./common";
+import { Modal } from "@/components/ui/dialog";
 type Actions = {
   go: (f: string) => void;
   compose: () => void;

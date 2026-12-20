@@ -1,7 +1,7 @@
 import { vectors as embed, resetModel } from "./embeddings";
 import { create, insert, remove, search } from "@orama/orama";
 import { openDB, type IDBPDatabase } from "idb";
-import type { Command, EventData, Row } from "./index";
+import { indexLimit, type Command, type EventData, type Row } from "./index";
 const post = (e: EventData) => self.postMessage(e);
 const schema = {
   subject: "string",
@@ -152,7 +152,7 @@ async function handle(c: Command) {
     for (const id of c.remove) await drop(id);
     for (const row of c.rows) await put(row);
     const sorted = [...rows.values()].sort((a, b) => b.at - a.at);
-    for (const r of sorted.slice(240)) await drop(r.id);
+    for (const r of sorted.slice(indexLimit)) await drop(r.id);
     cursor = c.cursor ?? cursor;
     await persist();
     report();
@@ -166,9 +166,9 @@ async function handle(c: Command) {
   }
   const where = c.filter === "all" ? {} : { [c.filter]: true };
   const options = { where, limit: 30 };
-  const text = await search(words, { ...options, term: c.term });
-  let ids = text.hits.map((h) => h.id);
-  if (c.mode !== "keyword" && c.term.trim()) {
+  const mode = c.term.trim() ? c.mode : "keyword";
+  let ids: string[] = [];
+  if (mode !== "keyword") {
     if (![...rows.values()].some((r) => r.vector))
       throw Error(
         "Enable semantic indexing and wait for the first batch, or select Keyword.",
@@ -180,7 +180,7 @@ async function handle(c: Command) {
       };
       const results = await search(
         semantic,
-        c.mode === "vector"
+        mode === "vector"
           ? { ...options, mode: "vector", vector, similarity: 0.2 }
           : {
               ...options,
@@ -191,16 +191,20 @@ async function handle(c: Command) {
             },
       );
       ids = results.hits.map((h) => h.id);
-      if (c.mode === "hybrid") ids.push(...text.hits.map((h) => h.id));
     } catch {
       resetModel();
       throw Error("Semantic query failed. Retry or use Keyword.");
     }
   }
+  // Hybrid search keeps semantic matches first and fills gaps with keyword hits.
+  if (mode !== "vector") {
+    const text = await search(words, { ...options, term: c.term });
+    ids.push(...text.hits.map((h) => h.id));
+  }
   post({
     kind: "result",
     rows: [...new Set(ids)]
-      .slice(0, 30)
+      .slice(0, options.limit)
       .map((id) => rows.get(id)!)
       .filter(Boolean),
     request: c.request,

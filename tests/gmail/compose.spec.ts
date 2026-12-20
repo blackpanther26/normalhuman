@@ -67,3 +67,26 @@ test("mobile Gmail mock and failed send keep the draft editable", async ({
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
 });
+
+test("formatting, undo and redo work in a Gmail draft without sending", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await click(page, "Compose");
+  const body = page.getByLabel("Message body");
+  await body.fill("Meeting notes");
+  await click(page, "Heading 2");
+  await expect(body.locator("h2")).toHaveText("Meeting notes");
+  await expect(page.getByRole("button", { name: "Heading 2" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await click(page, "Undo");
+  await expect(body.locator("h2")).toHaveCount(0);
+  await click(page, "Redo");
+  await expect(body.locator("h2")).toHaveText("Meeting notes");
+  await click(page, "Bullet list");
+  await expect(body.locator("ul li")).toHaveText("Meeting notes");
+  expect(state.sent).toHaveLength(0);
+  expect(state.drafts).toHaveLength(0);
+});

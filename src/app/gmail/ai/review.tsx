@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { maxPrompt, maxContext, type Task } from "@/lib/generation";
-import { Modal } from "@/app/mail/common";
+import {
+  hasGenerationInput,
+  maxPrompt,
+  maxContext,
+  type Task,
+} from "@/lib/generation";
+import { Modal } from "@/components/ui/dialog";
 import type { Job } from "./job";
 import { useGeneration } from "./use-generation";
 
@@ -60,10 +65,7 @@ export function Review({
     };
   }, [credential, clientId, signIn]);
 
-  const valid =
-    (prompt.trim() || context.trim()) &&
-    (task !== "ask" || (prompt.trim() && context.trim())) &&
-    (task !== "summary" || context.trim());
+  const valid = hasGenerationInput(task, prompt, context);
   return (
     <Modal
       title={labels[task]}

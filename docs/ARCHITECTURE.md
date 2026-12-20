@@ -15,7 +15,7 @@ Gmail search uses an account-specific IndexedDB database at schema version 2. On
 
 Sign-out broadcasts to other tabs and deletes the account database. Closing a tab alone preserves search data. Do not rely on browser storage as an encrypted vault. Multiple active tabs may race on snapshot writes. A failed cache write warns and leaves in-memory search available. The browser can keep public model files after logout.
 
-The previous guest release remains at /demo/ with synthetic data in localStorage. Its storage and simulated send path are separate. The historical Prisma schema remains a reference only. There is no active PostgreSQL service.
+The demo at `/demo/` shares the message editor with Gmail. It stores synthetic data in localStorage and simulates sending. Neither mailbox uses PostgreSQL.
 
 ## Limitations
 

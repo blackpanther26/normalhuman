@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import type { Gmail } from "@/lib/gmail/api";
+import { pageSize, type Gmail } from "@/lib/gmail/api";
 import type { Conversation } from "@/lib/gmail/types";
 import type { MailIndex } from "./use-index";
 import { reason, type Operation } from "./use-operation";
@@ -59,7 +59,13 @@ export function useThreadList(
   }, [load, folder, gmailQuery]);
   useEffect(() => {
     const timer = setInterval(() => {
-      if (document.hidden || paused || busy || index.hits || items.length > 12)
+      if (
+        document.hidden ||
+        paused ||
+        busy ||
+        index.hits ||
+        items.length > pageSize
+      )
         return;
       void sync()
         .then(() => load(folder, "", gmailQuery))

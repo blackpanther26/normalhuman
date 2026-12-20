@@ -15,7 +15,7 @@ import ThreadList from "./thread-list";
 import ThreadDisplay from "./thread-display";
 import AskAi from "./ask-ai";
 import EmailEditor from "./email-editor";
-import { Modal } from "./common";
+import { Modal } from "@/components/ui/dialog";
 const compact = () => window.matchMedia("(max-width: 960px)").matches;
 function subscribe(fn: () => void) {
   window.addEventListener("resize", fn);
@@ -171,7 +171,7 @@ export default function Mail() {
             list
           )
         ) : (
-          <ResizablePanelGroup direction="horizontal">
+          <ResizablePanelGroup>
             <ResizablePanel defaultSize={19} minSize={18} maxSize={25}>
               {sidebar}
             </ResizablePanel>

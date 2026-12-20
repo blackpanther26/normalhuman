@@ -76,29 +76,44 @@ export function useIndex(api: Gmail, profile: Profile) {
           removed,
           changes.latest,
         );
-        return changes.latest;
+        return { historyId: changes.latest, reset: false };
       } catch (e) {
         if (!(e instanceof GmailError) || e.status !== 404) throw e;
-        const next = (await api.profile()).historyId;
-        feed([], [], next, true);
-        const recent = await api.list("ALL");
-        feed(recent.items);
-        setOlder(recent.next || "");
-        return next;
+        // Expired history requires one fresh page, even during session restore.
+        return { historyId: (await api.profile()).historyId, reset: true };
       }
     },
     [api, feed],
   );
   const cursor = useRef("");
-  const sync = useCallback(async () => {
-    if (cursor.current) cursor.current = await reconcile(cursor.current);
-  }, [reconcile]);
+  const refreshIndex = useCallback(
+    async (initial?: Extract<EventData, { kind: "ready" }>) => {
+      const session = worker.current;
+      const previous = initial ? initial.cursor : cursor.current;
+      if (!session || (!initial && !previous)) return;
+      const { historyId, reset } =
+        previous && (!initial || previous !== profile.historyId)
+          ? await reconcile(
+              previous,
+              initial ? new Set(initial.ids) : undefined,
+            )
+          : { historyId: profile.historyId, reset: false };
+      if (worker.current !== session) return;
+      if (initial || reset) {
+        const recent = await api.list("ALL");
+        if (worker.current !== session) return;
+        feed(recent.items, [], historyId, reset);
+        setOlder(recent.next || "");
+      }
+      cursor.current = historyId;
+    },
+    [api, profile.historyId, feed, reconcile],
+  );
   useEffect(() => {
     const w = new Worker(
       new URL("../../../lib/gmail/search.worker.ts", import.meta.url),
     );
     worker.current = w;
-    let disposed = false;
     w.onerror = () => {
       setProblem("Search worker unavailable. Use Gmail search.");
       setPending(false);
@@ -107,16 +122,9 @@ export function useIndex(api: Gmail, profile: Profile) {
       const data = e.data;
       if (data.kind === "ready") {
         try {
-          if (data.cursor && data.cursor !== profile.historyId) {
-            cursor.current = await reconcile(data.cursor, new Set(data.ids));
-          } else cursor.current = profile.historyId;
-          if (disposed) return;
-          const recent = await api.list("ALL");
-          if (disposed) return;
-          feed(recent.items, [], cursor.current);
-          setOlder(recent.next || "");
+          await refreshIndex(data);
         } catch {
-          if (!disposed) {
+          if (worker.current === w) {
             setProblem(
               "Recent index refresh failed. Cached results may be stale. Reload to retry.",
             );
@@ -135,12 +143,11 @@ export function useIndex(api: Gmail, profile: Profile) {
     };
     post({ kind: "start", db: dbName(profile.emailAddress) });
     return () => {
-      disposed = true;
       w.terminate();
       worker.current = null;
       cursor.current = "";
     };
-  }, [api, profile, post, reconcile, feed]);
+  }, [profile.emailAddress, post, refreshIndex]);
   async function more() {
     setLoading(true);
     setProblem("");
@@ -182,7 +189,7 @@ export function useIndex(api: Gmail, profile: Profile) {
     more,
     find,
     clear,
-    sync,
+    sync: refreshIndex,
     feed,
     embed() {
       setProblem("");

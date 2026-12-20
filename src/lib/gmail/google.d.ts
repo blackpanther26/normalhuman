@@ -33,7 +33,6 @@ declare global {
             el: HTMLElement,
             opts: { theme: string; size: string },
           ): void;
-          disableAutoSelect(): void;
         };
       };
     };

@@ -39,8 +39,6 @@ test("opening cached mail clears unread once, skips global busy UI and keeps man
   await expect(dot).toHaveCount(0);
   await expect.poll(() => state.reads).toBe(2);
   await click(page, "Reply");
-  const to = page.getByLabel("To", { exact: true });
-  await to.focus();
   for (const field of ["To", "Cc", "Bcc", "Subject"]) {
     const input = page.getByLabel(field, { exact: true });
     await input.focus();
@@ -53,11 +51,6 @@ test("opening cached mail clears unread once, skips global busy UI and keeps man
     });
     expect(spacing).toBeGreaterThanOrEqual(8);
   }
-  await to.focus();
-  if (process.env.CAPTURE)
-    await page
-      .getByRole("dialog")
-      .screenshot({ path: "../work/new-reply.png" });
 });
 test("auto-read rolls back in local results and inbox if Gmail refuses", async ({
   page,

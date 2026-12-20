@@ -10,7 +10,7 @@ import "@/styles/composer.css";
 import "@/styles/responsive.css";
 import { GeistSans } from "geist/font/sans";
 import { type Metadata } from "next";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "next-themes";
 export const metadata: Metadata = {
   title: "NormalHuman · Gmail",
   description:

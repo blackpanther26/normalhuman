@@ -19,6 +19,9 @@ export default function ThreadToolbar({
   back,
   summarize,
 }: Props) {
+  const inInbox = current?.labels.includes("INBOX");
+  const unread = current?.labels.includes("UNREAD");
+  const starred = current?.labels.includes("STARRED");
   return (
     <header className="bar border-b">
       <span className="mobile">
@@ -28,44 +31,23 @@ export default function ThreadToolbar({
       </span>
       {current && !current.draftId && (
         <>
-          {current.labels.includes("INBOX") ? (
-            <IconButton title="Archive" action={() => modify("INBOX", false)}>
-              <Archive />
-            </IconButton>
-          ) : (
-            <IconButton
-              title="Move to inbox"
-              action={() => modify("INBOX", true)}
-            >
-              <InboxIcon />
-            </IconButton>
-          )}
-          {current.labels.includes("UNREAD") ? (
-            <IconButton
-              title="Mark read"
-              action={() => modify("UNREAD", false)}
-            >
-              <MailOpen />
-            </IconButton>
-          ) : (
-            <IconButton
-              title="Mark unread"
-              action={() => modify("UNREAD", true)}
-            >
-              <Mail />
-            </IconButton>
-          )}
+          <IconButton
+            title={inInbox ? "Archive" : "Move to inbox"}
+            action={() => modify("INBOX", !inInbox)}
+          >
+            {inInbox ? <Archive /> : <InboxIcon />}
+          </IconButton>
+          <IconButton
+            title={unread ? "Mark read" : "Mark unread"}
+            action={() => modify("UNREAD", !unread)}
+          >
+            {unread ? <MailOpen /> : <Mail />}
+          </IconButton>
           <IconButton
             title="Toggle star"
-            action={() =>
-              modify("STARRED", !current.labels.includes("STARRED"))
-            }
+            action={() => modify("STARRED", !starred)}
           >
-            <Star
-              className={
-                current.labels.includes("STARRED") ? "fill-amber-400" : ""
-              }
-            />
+            <Star className={starred ? "fill-amber-400" : ""} />
           </IconButton>
           <select
             className="min-w-0 flex-1"

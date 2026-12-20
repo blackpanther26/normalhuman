@@ -10,6 +10,7 @@ export class GmailError extends Error {
     super(message);
   }
 }
+export const pageSize = 12;
 const segment = encodeURIComponent;
 export class Gmail {
   private abort = new AbortController();
@@ -99,7 +100,7 @@ export class Gmail {
     return task;
   }
   async list(folder: string, pageToken = "", query = "") {
-    const params = new URLSearchParams({ maxResults: "12" });
+    const params = new URLSearchParams({ maxResults: String(pageSize) });
     if (pageToken) params.set("pageToken", pageToken);
     if (folder === "DRAFT") {
       const r = await this.request<{

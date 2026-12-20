@@ -56,8 +56,9 @@ export default function Inbox({
     });
   }
   function askInbox(question: string) {
+    if (!index.hits?.length) return;
     mailbox.clearSelection();
-    summarize(request, setAnswer, undefined, index.hits, question);
+    summarize(request, setAnswer, { hits: index.hits, question });
   }
   const summary = answer && (
     <div className="answer">
@@ -96,7 +97,9 @@ export default function Inbox({
           mailbox={mailbox}
           prepare={prepare}
           summary={summary}
-          summarize={() => summarize(request, setAnswer, current, undefined)}
+          summarize={() => {
+            if (current) summarize(request, setAnswer, { thread: current });
+          }}
         />
       </div>
       {letter && (
@@ -107,12 +110,14 @@ export default function Inbox({
           change={edit}
           context={source}
           request={request}
-          finish={(message) => {
+          finish={(outcome) => {
             edit(undefined);
-            if (message) {
-              note(message);
-              go(message.startsWith("Saved") ? "DRAFT" : "SENT");
-            }
+            if (outcome === "cancelled") return;
+            const saved = outcome === "saved";
+            note(
+              saved ? "Saved in Gmail Drafts." : "Gmail accepted the message.",
+            );
+            go(saved ? "DRAFT" : "SENT");
           }}
         />
       )}

@@ -1,7 +1,12 @@
 import { googleClientId } from "../../../lib/gmail/google-client";
 import { OAuth2Client } from "google-auth-library";
 import { z } from "zod";
-import { tasks, maxContext, maxPrompt } from "../../../lib/generation";
+import {
+  hasGenerationInput,
+  tasks,
+  maxContext,
+  maxPrompt,
+} from "../../../lib/generation";
 import { cloudflare, generate } from "./config";
 
 export const runtime = "nodejs";
@@ -26,11 +31,7 @@ const schema = z
   })
   .strict()
   .refine(({ task, prompt, context }) =>
-    Boolean(
-      (prompt || context) &&
-      (task !== "ask" || (prompt && context)) &&
-      (task !== "summary" || (context && !prompt)),
-    ),
+    hasGenerationInput(task, prompt, context),
   );
 const limit = 32768;
 async function read(req: Request) {

@@ -1,10 +1,4 @@
-import { type ReactNode } from "react";
-import {
-  Dialog,
-  DialogTitle,
-  DialogDescription,
-  DialogContent,
-} from "@/components/ui/dialog";
+import type { ReactNode } from "react";
 import DOMPurify from "dompurify";
 import { name } from "@/lib/mail";
 export function clean(html: string) {
@@ -35,34 +29,6 @@ export function clean(html: string) {
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
   });
-}
-export function Modal({
-  title,
-  description,
-  close,
-  children,
-}: {
-  title: string;
-  description: string;
-  close: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Dialog
-      open
-      onOpenChange={(v) => {
-        if (!v) close();
-      }}
-    >
-      <DialogContent className="max-h-[95dvh] w-[96vw] max-w-xl grid-cols-1 overflow-auto rounded-xl p-4 sm:p-5">
-        <DialogTitle className="pr-8">{title}</DialogTitle>
-        <DialogDescription className="[overflow-wrap:anywhere]">
-          {description}
-        </DialogDescription>
-        {children}
-      </DialogContent>
-    </Dialog>
-  );
 }
 export function Avatar({ address }: { address: string }) {
   const label = name(address);

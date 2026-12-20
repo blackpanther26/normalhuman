@@ -1,15 +1,17 @@
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import {
+  useMessageEditor,
+  MessageEditor,
+  appendSuggestion,
+} from "@/app/mail/message-editor";
 import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { RequestAI } from "../ai/job";
 import { maxPrompt } from "@/lib/generation";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Letter } from "@/lib/gmail/types";
-import { useDelivery } from "./use-delivery";
+import { useDelivery, type FinishCompose } from "./use-delivery";
 import { useSuggestions } from "./use-suggestions";
-import TipTapMenuBar from "@/app/mail/editor-menubar";
-import { Modal, clean } from "@/app/mail/common";
+import { Modal } from "@/components/ui/dialog";
 
 export default function Composer({
   api,
@@ -25,35 +27,16 @@ export default function Composer({
   letter: Letter;
   change: (d: Letter) => void;
   context: string;
-  finish: (status: string) => void;
+  finish: FinishCompose;
   request: RequestAI;
 }) {
   const { busy, error, submit } = useDelivery(api, email, letter, finish);
   const { instructions, setInstructions, result, setResult, suggest } =
     useSuggestions(letter, context, request, busy);
 
-  const editor = useEditor({
-    extensions: [StarterKit],
-    immediatelyRender: false,
-    content: letter.html
-      ? clean(letter.html)
-      : {
-          type: "doc",
-          content: letter.text.split("\n").map((text) => ({
-            type: "paragraph",
-            content: text ? [{ type: "text", text }] : [],
-          })),
-        },
-    editorProps: {
-      attributes: { role: "textbox", "aria-label": "Message body" },
-    },
-    onUpdate: ({ editor }) =>
-      change({
-        ...letter,
-        text: editor.getText({ blockSeparator: "\n" }),
-        html: clean(editor.getHTML()),
-      }),
-  });
+  const editor = useMessageEditor(letter, (body) =>
+    change({ ...letter, ...body }),
+  );
   return (
     <Modal
       title={
@@ -65,7 +48,8 @@ export default function Composer({
       }
       description={"From " + email + " · Save a draft before leaving."}
       close={() => {
-        if (!busy && confirm("Close without saving these edits?")) finish("");
+        if (!busy && confirm("Close without saving these edits?"))
+          finish("cancelled");
       }}
     >
       <div
@@ -73,7 +57,7 @@ export default function Composer({
         onKeyDown={(e) => {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
             e.preventDefault();
-            void suggest(true);
+            suggest(true);
           }
         }}
       >
@@ -90,10 +74,7 @@ export default function Composer({
             </label>
           ))}
         </div>
-        <div className="compose-body">
-          {editor && <TipTapMenuBar editor={editor} />}
-          <EditorContent editor={editor} className="prose-mail" />
-        </div>
+        <MessageEditor editor={editor} />
         <div className="flex flex-wrap items-center gap-2">
           <label className="attachment-trigger">
             <Paperclip /> Attach files
@@ -157,19 +138,10 @@ export default function Composer({
             <strong>{result.source}</strong>
             <p>{result.text}</p>
             <Button
+              disabled={!editor}
               onClick={() => {
-                editor
-                  ?.chain()
-                  .focus("end")
-                  .insertContent(
-                    result.text
-                      .split("\n")
-                      .flatMap((text, i) => [
-                        ...(i ? [{ type: "hardBreak" }] : []),
-                        ...(text ? [{ type: "text", text }] : []),
-                      ]),
-                  )
-                  .run();
+                if (!editor) return;
+                appendSuggestion(editor, result.text);
                 setResult(undefined);
               }}
             >

@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Thread } from "@/lib/mail";
-import { IconButton, Modal } from "./common";
+import { Modal } from "@/components/ui/dialog";
+import { IconButton } from "./common";
 export default function ThreadActions({
   t,
   update,
@@ -32,7 +33,6 @@ export default function ThreadActions({
   const trashed = t.box === "Trash";
   return (
     <>
-      {" "}
       <header className="bar border-b">
         <span className="mobile">
           <IconButton title="Back to list" action={back}>

@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { demoResult, findSources, highlights, type Result } from "@/lib/assist";
 import type { Thread } from "@/lib/mail";
-import { Modal } from "./common";
+import { Modal } from "@/components/ui/dialog";
 export default function AskAi({
   threads,
   open,

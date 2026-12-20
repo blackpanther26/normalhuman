@@ -6,10 +6,6 @@ test("mailbox spacing, focus and scrolling on desktop, narrow and short screens"
 }) => {
   test.setTimeout(65000);
   await fixture(page, "inline", newsletter);
-  const snap = async (name: string) => {
-    if (process.env.CAPTURE)
-      await page.screenshot({ path: "../work/layout-" + name + ".png" });
-  };
   const noOverflow = async (selector: string) => {
     const overflow = await page
       .locator(selector)
@@ -31,7 +27,6 @@ test("mailbox spacing, focus and scrolling on desktop, narrow and short screens"
   const index = await page.locator(".index").boundingBox();
   const first = await rows.first().boundingBox();
   expect(first!.y - index!.y - index!.height).toBeGreaterThanOrEqual(9);
-  await snap("inbox");
   await rows.last().click();
   const last = await rows.last().boundingBox();
   const load = await page
@@ -60,7 +55,6 @@ test("mailbox spacing, focus and scrolling on desktop, narrow and short screens"
     "border-bottom-width",
     "0px",
   );
-  await snap("reply");
   await page.getByLabel("Attach files").setInputFiles({
     name: "document".repeat(23) + ".txt",
     mimeType: "text/plain",
@@ -76,13 +70,11 @@ test("mailbox spacing, focus and scrolling on desktop, narrow and short screens"
     await noOverflow(
       '[role="dialog"],.composer,.compose-addresses,.compose-body,.tools',
     );
-    if (width === 375) await snap("mobile-reply");
   }
   page.once("dialog", (d) => d.accept());
   await click(page, "Close");
   await page.setViewportSize({ width: 1366, height: 860 });
   await click(page, "Toggle theme");
-  await snap("dark");
   await page.route("**/users/me/labels", (r) =>
     r.fulfill({
       json: {
@@ -114,7 +106,6 @@ test("mailbox spacing, focus and scrolling on desktop, narrow and short screens"
     if (width > 960) continue;
     await click(page, "Back to list");
     await noOverflow("body,.list,.list .bar,.search-options,.message-list");
-    if (width === 375) await snap("mobile");
     await click(page, "Folders");
     await noOverflow("body,.sidebar,.sidebar nav,.sidefoot");
     await click(page, "Back to inbox");

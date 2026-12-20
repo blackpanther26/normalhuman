@@ -15,7 +15,6 @@ test.beforeEach(async ({ page }) => {
 });
 test("guest, filter, search and switch", async ({ page }) => {
   await expect(heading(page, launch)).toBeVisible();
-  if (process.env.CAPTURE) await page.screenshot({ path: "../work/inbox.png" });
   await button(page, "Unread").click();
   await expect(button(page, /Launch week/)).toHaveCount(0);
   await page.getByLabel("Search mail").fill("Kyoto train");
@@ -110,7 +109,6 @@ test("mobile folders, reader, editor and theme", async ({ page }) => {
   await page.goto("/demo/");
   await button(page, /Launch week/).click();
   await expect(heading(page, launch)).toBeVisible();
-  if (process.env.CAPTURE) await page.screenshot({ path: "../work/phone.png" });
   await button(page, "Reply").click();
   expect(
     await page

@@ -4,30 +4,29 @@ import { maxContext } from "@/lib/generation";
 import type { RequestAI } from "./job";
 import type { Result } from "@/lib/assist";
 
+type Source = { thread: Conversation } | { hits: Row[]; question: string };
+
 export function summarize(
   request: RequestAI,
   setAnswer: (result: Result) => void,
-  current: Conversation | undefined,
-  hits: Row[] | undefined,
-  question?: string,
+  source: Source,
 ) {
-  const results = question !== undefined;
-  const input =
-    current && !results
-      ? current.messages.map((m) => m.text)
-      : hits
-          ?.slice(0, 4)
-          .map((r) => r.subject.slice(0, 160) + "\n" + r.body.slice(0, 820)) ||
-        [];
-  const context = results
-    ? input.join("\n\n")
+  const asking = "hits" in source;
+  const input = asking
+    ? source.hits
+        .slice(0, 4)
+        .map((r) => r.subject.slice(0, 160) + "\n" + r.body.slice(0, 820))
+    : source.thread.messages.map((m) => m.text);
+  const body = input.join("\n\n");
+  const context = asking
+    ? body
     : [
-        current?.messages.at(-1)?.subject.slice(0, 180),
-        input.join("\n\n").slice(-(maxContext - 200)),
+        source.thread.messages.at(-1)?.subject.slice(0, 180),
+        body.slice(-(maxContext - 200)),
       ].join("\n");
   request({
-    task: results ? "ask" : "summary",
-    prompt: question ?? "",
+    task: asking ? "ask" : "summary",
+    prompt: asking ? source.question : "",
     context,
     fallback:
       input

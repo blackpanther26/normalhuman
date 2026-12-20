@@ -2,11 +2,13 @@ import { useState } from "react";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Letter } from "@/lib/gmail/types";
 import { recipients } from "@/lib/gmail/compose";
+export type FinishCompose = (outcome: "sent" | "saved" | "cancelled") => void;
+
 export function useDelivery(
   api: Gmail,
   email: string,
   letter: Letter,
-  finish: (status: string) => void,
+  finish: FinishCompose,
 ) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -40,10 +42,10 @@ export function useDelivery(
     try {
       if (send) {
         await api.send(email, letter);
-        finish("Gmail accepted the message.");
+        finish("sent");
       } else {
         await api.save(email, letter);
-        finish("Saved in Gmail Drafts.");
+        finish("saved");
       }
     } catch (e) {
       setError(

@@ -39,8 +39,17 @@
 .compose-body .tools button {
   display: grid;
   place-items: center;
+  padding: 5px;
+  border-radius: 5px;
   width: 29px;
   height: 30px;
+}
+.compose-body .tools button:hover,
+.compose-body .tools button[aria-pressed="true"] {
+  background: var(--shade);
+}
+.compose-body .tools button:disabled {
+  opacity: 0.4;
 }
 .compose-body .tools button svg {
   width: 16px;
@@ -50,6 +59,8 @@
   margin: 0;
   padding: 14px;
   min-height: 144px;
+  max-height: 32dvh;
+  overflow: auto;
   font-size: 15px;
 }
 .compose-body .tiptap:focus-visible,

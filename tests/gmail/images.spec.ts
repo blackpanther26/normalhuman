@@ -85,8 +85,6 @@ test("dark mailbox and newsletter contrast, original colors and session image lo
     "/ticket",
     "/train",
   ]);
-  if (process.env.CAPTURE)
-    await page.screenshot({ path: "../work/reader-dark.png" });
   await click(page, "Original colors");
   await expect(frame.locator("h2")).toHaveCSS("color", "rgb(32, 32, 32)");
   await click(page, "Dark email");

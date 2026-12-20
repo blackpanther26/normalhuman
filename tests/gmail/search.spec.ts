@@ -64,3 +64,27 @@ test("blocked model does not block keywords and stale history clears older rows"
   await click(page, "Refresh Gmail");
   await expect(page.locator(".index")).toContainText("3 indexed");
 });
+
+test("restoring an expired history cursor fetches the recent page once", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await click(page, "Index older mail");
+  await expect(page.locator(".index")).toContainText("4 indexed");
+  state.change = true;
+  state.stale = true;
+  let recentPages = 0;
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.pathname.endsWith("/me/threads") &&
+      !url.searchParams.has("labelIds") &&
+      !url.searchParams.has("pageToken")
+    )
+      recentPages++;
+  });
+  await page.reload();
+  await expect(page.locator(".index")).toContainText("3 indexed");
+  expect(state.history).toBe(1);
+  expect(recentPages).toBe(1);
+});

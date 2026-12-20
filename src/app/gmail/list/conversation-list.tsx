@@ -25,18 +25,20 @@ export default function ConversationList({
 }: Props) {
   const entries =
     index.hits ??
-    items.map((t) => ({
-      id: t.id,
-      draftId: t.draftId,
-      subject: t.messages.at(-1)?.subject,
-      from: t.messages.at(-1)?.from,
-      body: t.messages.at(-1)?.text,
-      at: t.messages.at(-1)?.at,
-      unread: t.labels.includes("UNREAD"),
-    }));
+    items.map((thread) => {
+      const last = thread.messages.at(-1);
+      return {
+        id: thread.id,
+        draftId: thread.draftId,
+        subject: last?.subject,
+        from: last?.from,
+        body: last?.text,
+        at: last?.at,
+        unread: thread.labels.includes("UNREAD"),
+      };
+    });
   return (
     <>
-      {" "}
       {!entries.length && !busy && (
         <p className="empty">
           {index.pending

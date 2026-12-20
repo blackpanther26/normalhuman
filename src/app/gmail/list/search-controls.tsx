@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { Mode, Filter } from "@/lib/gmail/index";
+import { indexLimit, type Mode, type Filter } from "@/lib/gmail/index";
 import type { Mailbox } from "../mailbox/use-mailbox";
 export default function SearchControls({
   search,
@@ -10,7 +10,6 @@ export default function SearchControls({
   const { term, setTerm, mode, setMode, filter, setFilter, active } = search;
   return (
     <>
-      {" "}
       <form
         className="space-y-2 px-4 pb-3"
         onSubmit={(e) => {
@@ -72,7 +71,7 @@ export default function SearchControls({
                 ? "Retry semantic search"
                 : "Enable semantic search"}
           </button>
-          {index.older && index.info.count < 240 && (
+          {index.older && index.info.count < indexLimit && (
             <button disabled={index.loading} onClick={index.more}>
               {index.loading ? "Loading…" : "Index older mail"}
             </button>

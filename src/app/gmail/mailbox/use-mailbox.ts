@@ -9,6 +9,12 @@ import { useThreadList } from "./use-thread-list";
 import { useOperation } from "./use-operation";
 import { useLabels } from "./use-labels";
 
+const gmailFilters: Record<Filter, string> = {
+  all: "",
+  unread: "is:unread",
+  star: "is:starred",
+};
+
 export function useMailbox(api: Gmail, profile: Profile, paused: boolean) {
   const [view, setView] = useState<"menu" | "list" | "read">("list");
   const [term, setTerm] = useState(""),
@@ -55,18 +61,7 @@ export function useMailbox(api: Gmail, profile: Profile, paused: boolean) {
     if (mode === "gmail") {
       index.clear();
 
-      const q = [
-        term,
-        filter === "unread"
-          ? "is:unread"
-          : filter === "star"
-            ? "is:starred"
-            : "",
-      ]
-        .join(" ")
-        .trim();
-
-      navigate("ALL", q);
+      navigate("ALL", [term, gmailFilters[filter]].join(" ").trim());
     } else index.find(term, mode, filter);
   }
   function discard(id: string) {
