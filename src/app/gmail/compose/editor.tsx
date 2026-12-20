@@ -2,6 +2,7 @@ import {
   useMessageEditor,
   MessageEditor,
   appendSuggestion,
+  replaceDraft,
 } from "@/app/mail/message-editor";
 import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,9 +45,10 @@ export default function Composer({
   const { instructions, setInstructions, result, setResult, suggest } =
     useSuggestions(letter, context, request, busy);
 
-  const editor = useMessageEditor(letter, (body) =>
-    change({ ...letter, ...body }),
-  );
+  const editor = useMessageEditor(letter, (body) => {
+    setResult(undefined);
+    change({ ...letter, ...body });
+  });
   return (
     <Modal
       title={
@@ -122,7 +124,11 @@ export default function Composer({
           className="field"
           aria-label="Writing instructions"
           maxLength={maxPrompt}
-          placeholder="What should the message say?"
+          placeholder={
+            letter.text.trim()
+              ? "Optional changes, e.g. make it warmer"
+              : "What should the message say?"
+          }
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
         />
@@ -150,11 +156,23 @@ export default function Composer({
               disabled={!editor}
               onClick={() => {
                 if (!editor) return;
-                appendSuggestion(editor, result.text);
+                if (result.action === "replace")
+                  replaceDraft(editor, result.text);
+                else
+                  appendSuggestion(
+                    editor,
+                    result.action === "append"
+                      ? "\n\n" + result.text
+                      : result.text,
+                  );
                 setResult(undefined);
               }}
             >
-              Insert suggestion
+              {result.action === "replace"
+                ? "Replace draft"
+                : result.action === "append"
+                  ? "Insert at end"
+                  : "Insert suggestion"}
             </Button>
           </div>
         )}

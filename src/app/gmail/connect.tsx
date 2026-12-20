@@ -27,7 +27,7 @@ export default function Connect({
     setError,
     connect,
     logout,
-  } = useGmailSession(clientId);
+  } = useGmailSession(clientId, aiEnabled);
   return (
     <>
       {clientId && (
@@ -44,14 +44,7 @@ export default function Connect({
       {session && (
         <div hidden={locked}>
           {error && !locked && <p role="status">{error}</p>}
-          <Inbox
-            key={email}
-            {...session}
-            logout={logout}
-            clientId={clientId}
-            aiEnabled={aiEnabled}
-            locked={locked}
-          />
+          <Inbox key={email} {...session} logout={logout} locked={locked} />
         </div>
       )}
       {restoring && (
@@ -78,7 +71,7 @@ export default function Connect({
               Read, organize and send mail directly through Google. Semantic
               search runs locally.
               {aiEnabled &&
-                " Optional AI sends only text you approve to Cloudflare through this app."}{" "}
+                " Our server exchanges your Google code once for Gmail and optional AI. Only text you approve goes to Cloudflare."}{" "}
               Signing out clears the local search index.
             </p>
             {!clientId ? (

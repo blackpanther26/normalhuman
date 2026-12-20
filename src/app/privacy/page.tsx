@@ -11,13 +11,18 @@ export default function Privacy() {
         it read in Gmail. Use Mark unread to reverse that change.
       </p>
       <p>
-        Gmail requests go directly to Google. To restore a valid login after a
-        reload, this tab stores an encrypted short-lived access token in session
-        storage. The non-exportable key lives in IndexedDB. Signing out removes
-        the saved session and key. No refresh token is stored. A local IndexedDB
-        search cache includes subject, participants, flags, timestamps, text
-        excerpts and optional vectors for up to 240 threads. It survives closing
-        a tab. Sign out to erase it. On shared computers, clear site data before
+        When cloud AI is enabled, NormalHuman’s server exchanges a one-time
+        Google sign-in code for tokens, checks your verified email and Gmail
+        permission, and returns a short-lived AI session and Gmail access token
+        to your browser. It does not store Google credentials. Without cloud AI,
+        the browser obtains Gmail access directly. Mail requests go directly to
+        Google. To restore a valid login after a reload, this tab encrypts the
+        access token and any AI session together in session storage. The
+        non-exportable key lives in IndexedDB. Signing out removes the saved
+        session and key. No refresh token is stored. A local IndexedDB search
+        cache includes subject, participants, flags, timestamps, text excerpts
+        and optional vectors for up to 240 threads. It survives closing a tab.
+        Sign out to erase it. On shared computers, clear site data before
         leaving. The sample mailbox is separate.
       </p>
       <p>
@@ -36,8 +41,8 @@ export default function Privacy() {
         to share, including personal details in quoted messages.
       </p>
       <p>
-        NormalHuman’s server checks your Google account address and a separate
-        Google ID token. It forwards only the reviewed text and task
+        NormalHuman’s server checks the signed session and connected email
+        address for each AI request. It forwards only the reviewed text and task
         instructions to Cloudflare. Attachments, the search index and Google
         tokens are excluded. NormalHuman does not log prompts or responses. It
         keeps temporary usage counters in memory. Hosting services may process

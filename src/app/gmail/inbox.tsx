@@ -17,19 +17,11 @@ type Props = {
   profile: Profile;
   logout: (disconnect?: boolean) => void;
   locked: boolean;
-  clientId: string;
-  aiEnabled: boolean;
+  proof?: string;
 };
-export default function Inbox({
-  api,
-  profile,
-  logout,
-  locked,
-  clientId,
-  aiEnabled,
-}: Props) {
+export default function Inbox({ api, profile, logout, locked, proof }: Props) {
   const email = profile.emailAddress;
-  const { request, review } = useAssistant(clientId, email, aiEnabled, locked);
+  const { request, review } = useAssistant(email, proof, locked);
   const [letter, edit] = useState<Letter>(),
     [source, setSource] = useState("");
 

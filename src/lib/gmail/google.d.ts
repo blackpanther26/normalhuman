@@ -10,6 +10,16 @@ declare global {
     google?: {
       accounts: {
         oauth2: {
+          initCodeClient(opts: {
+            client_id: string;
+            scope: string;
+            include_granted_scopes: boolean;
+            ux_mode: "popup";
+            select_account: boolean;
+            login_hint?: string;
+            callback: (result: { code?: string; error?: string }) => void;
+            error_callback: () => void;
+          }): { requestCode(): void };
           initTokenClient(opts: {
             client_id: string;
             scope: string;
@@ -22,16 +32,6 @@ declare global {
           revoke(
             token: string,
             done: (result: { successful: boolean }) => void,
-          ): void;
-        };
-        id: {
-          initialize(opts: {
-            client_id: string;
-            callback: (r: { credential: string }) => void;
-          }): void;
-          renderButton(
-            el: HTMLElement,
-            opts: { theme: "outline" | "filled_black"; size: "medium" },
           ): void;
         };
       };

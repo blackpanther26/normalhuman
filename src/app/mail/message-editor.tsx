@@ -1,9 +1,20 @@
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import { closeHistory } from "@tiptap/pm/history";
 import { clean } from "./common";
 import EditorMenuBar from "./editor-menubar";
 
 type Body = { html: string; text: string };
+
+function plainDocument(text: string) {
+  return {
+    type: "doc",
+    content: text.split(/\r?\n/).map((line) => ({
+      type: "paragraph",
+      content: line ? [{ type: "text", text: line }] : [],
+    })),
+  };
+}
 
 export function useMessageEditor(
   { html, text }: Body,
@@ -12,15 +23,7 @@ export function useMessageEditor(
   return useEditor({
     extensions: [StarterKit],
     immediatelyRender: false,
-    content: html
-      ? clean(html)
-      : {
-          type: "doc",
-          content: text.split("\n").map((line) => ({
-            type: "paragraph",
-            content: line ? [{ type: "text", text: line }] : [],
-          })),
-        },
+    content: html ? clean(html) : plainDocument(text),
     editorProps: {
       attributes: {
         role: "textbox",
@@ -45,7 +48,13 @@ export function MessageEditor({ editor }: { editor: Editor | null }) {
   );
 }
 
-// Insert generated content as literal text, including any HTML-like strings.
+// Apply generated content as literal text, including any HTML-like strings.
+export function replaceDraft(editor: Editor, text: string) {
+  // One Undo restores the original body, even after a fast response.
+  editor.view.dispatch(closeHistory(editor.state.tr));
+  editor.chain().setContent(plainDocument(text), true).focus("end").run();
+}
+
 export function appendSuggestion(editor: Editor, text: string) {
   const nodes = text
     .split("\n")

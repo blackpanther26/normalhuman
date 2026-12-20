@@ -1,10 +1,16 @@
 import { openDB } from "idb";
 
-// The bearer token never goes to the app server or persistent web storage.
+// Encrypt the Gmail token and optional AI proof together for this tab.
 // Only this tab has the ciphertext. The non-exportable key is shared per account
 // so sign-out can also invalidate a suspended tab's saved session.
 const slot = "normalhuman.gmail.session.v1";
-type Saved = { email: string; until: number; token: string; client: string };
+type Saved = {
+  email: string;
+  until: number;
+  token: string;
+  client: string;
+  proof?: string;
+};
 const keys = () =>
   openDB("normalhuman.session-keys", 1, {
     upgrade(db) {

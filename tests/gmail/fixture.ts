@@ -37,6 +37,7 @@ export async function fixture(
   html = emailHTML,
 ) {
   const state = {
+    exchanges: 0,
     stale: false,
     reads: 0,
     fetches: 0,
@@ -58,15 +59,27 @@ export async function fixture(
   await page.route("https://accounts.google.com/gsi/client*", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: `let options;window.google={accounts:{id:{initialize:o=>options=o, renderButton:(host,style)=>{
-        const button=document.createElement("button");
-        button.dataset.googleTheme=style.theme;
-        button.textContent="Verify test account";
-        button.onclick=()=>options.callback({credential:"test-google-id"});
-        host.appendChild(button);
-      }},oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({scope:o.scope,access_token:"test-only-token",expires_in:3600})}),revoke:(token,done)=>done({successful:true})}}}`,
+      body: `window.google={accounts:{oauth2:{
+        initCodeClient:o=>({requestCode:()=>{
+          if(o.ux_mode!=="popup" || o.scope!=="openid email https://www.googleapis.com/auth/gmail.modify" || o.include_granted_scopes!==false) throw Error("Unexpected Google scopes");
+          o.callback({code:"mock-login-code"});
+        }}),revoke:(token,done)=>done({successful:true})}}}`,
     }),
   );
+  await page.route("**/api/session/", async (route) => {
+    state.exchanges++;
+    const req = route.request();
+    expect(req.postDataJSON()).toEqual({ code: "mock-login-code" });
+    expect(req.headers()["x-requested-with"]).toBe("XmlHttpRequest");
+    return route.fulfill({
+      json: {
+        token: "test-only-token",
+        email: state.email,
+        proof: "test-ai-session-" + state.exchanges,
+        until: await page.evaluate(() => Date.now() + 3600000),
+      },
+    });
+  });
   await page.route("https://gmail.googleapis.com/**", async (route) => {
     const req = route.request(),
       url = new URL(req.url()),

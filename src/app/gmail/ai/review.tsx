@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { GoogleVerification } from "./google-verification";
 import { Button } from "@/components/ui/button";
 import {
   hasGenerationInput,
@@ -21,16 +20,12 @@ const labels: Record<Task, string> = {
 export function Review({
   job,
   email,
-  clientId,
   credential,
-  signIn,
   close,
 }: {
   job: Job;
   email: string;
-  clientId: string;
   credential: string;
-  signIn: (token: string) => void;
   close: () => void;
 }) {
   const { task } = job;
@@ -41,7 +36,6 @@ export function Review({
     job,
     email,
     credential,
-    signIn,
     close,
     prompt,
     context,
@@ -81,15 +75,6 @@ export function Review({
             />
           </label>
         )}
-        {!credential && (
-          <div className="space-y-2">
-            <p className="break-all">
-              Verify {email} with Google to use AI. Your Gmail access token
-              stays in this browser.
-            </p>
-            <GoogleVerification clientId={clientId} signIn={signIn} />
-          </div>
-        )}
         <p>
           To generate this result, NormalHuman will send the text above through
           its server to Cloudflare Workers AI once. Your account is checked on
@@ -123,7 +108,7 @@ export function Review({
           </Button>
           <Button
             className="primary"
-            disabled={!credential || busy || !valid}
+            disabled={busy || !valid}
             onClick={generate}
           >
             {busy ? "Generating…" : "Send to Cloudflare"}

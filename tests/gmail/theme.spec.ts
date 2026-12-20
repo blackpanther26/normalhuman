@@ -39,28 +39,28 @@ test("sign-in follows the device, then remembers an explicit theme across routes
   await expect(root).toHaveClass(/dark/);
 });
 
-test("Google verification tracks the actual theme and sign-out keeps dark mode", async ({
+test("AI preview follows the mailbox theme without another login", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await fixture(page);
   await page.locator(".list .row").first().click();
   await click(page, "Summarize");
-  const button = page.getByRole("button", { name: "Verify test account" });
-  await expect(button).toHaveAttribute("data-google-theme", "filled_black");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveCSS("background-color", "rgb(20, 20, 26)");
+  await expect(
+    dialog.getByRole("button", { name: "Send to Cloudflare" }),
+  ).toBeEnabled();
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(button).toHaveAttribute("data-google-theme", "outline");
+  await expect(dialog).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await click(page, "Cancel");
   await click(page, "Toggle theme");
-  await click(page, "Summarize");
-  await expect(button).toHaveAttribute("data-google-theme", "filled_black");
-  await click(page, "Cancel");
   await click(page, "Sign out / switch");
   await expect(page.getByRole("heading", { name: /Your Gmail/ })).toBeVisible();
   await expect(page.locator("html")).toHaveClass(/dark/);
 });
 
-test("a missing Google verification widget explains the fallback and keeps local summaries available", async ({
+test("AI review and local fallback work after the Google script is gone", async ({
   page,
 }) => {
   await fixture(page);
@@ -69,10 +69,9 @@ test("a missing Google verification widget explains the fallback and keeps local
   });
   await page.locator(".list .row").first().click();
   await click(page, "Summarize");
-  await expect(page.getByText(/verification is unavailable/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Send to Cloudflare" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await click(page, "Use local rules");
   await expect(page.locator(".reader .answer")).toContainText("Local rules");
 });

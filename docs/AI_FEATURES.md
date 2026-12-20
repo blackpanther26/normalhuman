@@ -19,18 +19,20 @@ NormalHuman uses the [Workers AI chat completions endpoint](https://developers.c
 2. Add these server variables to the ignored `.env.local` beside the existing Google client ID. Never prefix a server setting with NEXT_PUBLIC or commit credentials.
 
 ```dotenv
+GOOGLE_CLIENT_SECRET=your_existing_google_web_client_secret
 CLOUDFLARE_ACCOUNT_ID=your_32_character_account_id
 CLOUDFLARE_API_TOKEN=your_workers_ai_token
-AI_ALLOWED_EMAILS=your-google-account@example.com
 ```
 
-3. Restart Next.js. Comma-separated exact Google addresses may be allowed. Missing settings leave AI disabled. The mail UI still works and labels local templates and excerpts.
-4. Choose Summarize, Ask inbox after a local search, Suggest draft, Suggest reply or Autocomplete (Ctrl/⌘ J). The first AI request requires a separate Google identity check with the same account. The Google ID token stays in memory and goes to the NormalHuman server solely for verification. A failed or expired identity requires verification again.
-5. Edit or remove sensitive details in the preview. Send to Cloudflare approves one request. Cancel sends nothing. Use local rules to get an excerpt or template without calling Cloudflare. Review generated text. Insert suggestion, Save draft and Send via Gmail are separate actions.
+3. Restart Next.js. Connect Gmail with the account that will use AI. The [Google popup code flow](https://developers.google.com/identity/oauth2/web/guides/use-code-model) verifies identity and Gmail permission in one sign-in. All connected accounts share the app’s Workers AI quota. Google’s Testing audience still applies. Missing server settings leave Gmail and local rules available.
+4. Choose Summarize, Ask inbox after a local search, Suggest draft, Suggest reply or Autocomplete (Ctrl/⌘ J). Each action uses the active mailbox session. Expiry requires reconnecting Gmail. An older mail-only tab needs one fresh connection after upgrading.
+5. Edit or remove sensitive details in the preview. Send to Cloudflare approves one request. Cancel sends nothing. Use local rules to get an excerpt or template without calling Cloudflare. Review generated text before inserting it. Saving and sending are separate actions.
+
+With text in the editor, Suggest draft and Suggest reply request a rewrite. You can edit the default instructions in the preview. Replace draft applies the plain-text rewrite. Undo restores the previous body and its formatting. For forwarded messages and drafts longer than the 2,000-character excerpt, Insert at end protects the rest of the original. Autocomplete continues a thought or adds a follow-up sentence. If the model simply repeats a draft, the review stays open so you can adjust the instructions without an automatic retry.
 
 ### Data flow and limits
 
-The server checks request origin, verified Google ID token, matching account, allowlist, explicit consent, task and size. Only approved text and generation instructions go to Cloudflare. A question includes excerpts from at most four current search hits. A reply can include the recent thread. Autocomplete uses the subject and draft ending. No attachment data, raw HTML, Gmail access token, vector or recipient fields are included. Quoted text can still contain personal information. The server does not log prompts or responses. Use the [direct stateless API](https://developers.cloudflare.com/workers-ai/platform/data-usage/) without content logging at the host or any intermediary.
+At sign-in the server exchanges a one-time code and checks the Google ID token, OAuth audience, verified email and Gmail grant. It signs an AI session bound to that account and origin. The session expires with the earlier Google token or after one hour, whichever comes first. Each AI request checks the session signature, expiry, origin, mailbox address, explicit consent, task and size. Only approved text and generation instructions go to Cloudflare. A question includes excerpts from at most four current search hits. A reply can include the recent thread. Autocomplete uses the subject and draft ending. No attachment data, raw HTML, Gmail access token, vector or recipient fields are included. Quoted text can still contain personal information. The server does not log prompts or responses. Use the [direct stateless API](https://developers.cloudflare.com/workers-ai/platform/data-usage/) without content logging at the host or any intermediary.
 
 Each request allows 600 instruction characters and 4,000 context characters. The output cap is 96 tokens for autocomplete and 384 for the other actions. Per server instance, the limits are four calls per verified account per minute, 60 token checks per minute and 40 generation attempts per rolling day. Memory counters reset with the process and are independent across replicas. Cloudflare's Free plan enforces a separate 10,000-neuron daily limit. Usage depends on model and input length. The app never upgrades an account or retries generation automatically.
 

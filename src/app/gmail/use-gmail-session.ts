@@ -3,9 +3,9 @@ import { Gmail } from "@/lib/gmail/api";
 import type { Profile } from "@/lib/gmail/types";
 import { forget, remember, restore } from "@/lib/gmail/session";
 import { clearIndex, dbName } from "@/lib/gmail/index";
-const scope = "https://www.googleapis.com/auth/gmail.modify";
-type Session = { api: Gmail; profile: Profile };
-export function useGmailSession(clientId: string) {
+import { authorize, type Grant } from "@/lib/gmail/authorize";
+type Session = { api: Gmail; profile: Profile; proof?: string };
+export function useGmailSession(clientId: string, withAI: boolean) {
   const [restoring, setRestoring] = useState(Boolean(clientId));
   const [session, setSession] = useState<Session>();
   const [ready, setReady] = useState(false),
@@ -17,12 +17,12 @@ export function useGmailSession(clientId: string) {
   const email = session?.profile.emailAddress;
   const open = useCallback(
     async (
-      token: string,
-      until: number,
+      grant: Grant,
       attempt: number,
       expected?: string,
       restoring = false,
     ) => {
+      const { token, until, proof } = grant;
       const expire = () => {
         if (attempt !== generation.current) return;
         api.close();
@@ -39,7 +39,13 @@ export function useGmailSession(clientId: string) {
         }
         if (!profile.emailAddress || !profile.historyId)
           throw Error("Incomplete Gmail profile.");
-        if (expected && expected !== profile.emailAddress) {
+        if (
+          [expected, grant.email].some(
+            (address) =>
+              address &&
+              address.toLowerCase() !== profile.emailAddress.toLowerCase(),
+          )
+        ) {
           api.close();
           if (restoring) void forget();
           setError("Reconnect with the same account or sign out to switch.");
@@ -49,6 +55,7 @@ export function useGmailSession(clientId: string) {
           await remember({
             email: profile.emailAddress,
             token,
+            proof,
             until,
             client: clientId,
           }).catch(() =>
@@ -66,7 +73,7 @@ export function useGmailSession(clientId: string) {
           expire,
           Math.max(0, until - Date.now() - 15000),
         );
-        setSession({ api, profile });
+        setSession({ api, profile, proof });
         lock(false);
       } catch {
         api.close();
@@ -89,12 +96,20 @@ export function useGmailSession(clientId: string) {
     if (clientId)
       void restore(clientId).then(async (saved) => {
         if (attempt !== generation.current) return;
-        if (saved)
-          await open(saved.token, saved.until, attempt, saved.email, true);
+        if (saved) {
+          if (withAI && !saved.proof) await forget().catch(() => {});
+          else
+            await open(
+              { ...saved, proof: withAI ? saved.proof : undefined },
+              attempt,
+              saved.email,
+              true,
+            );
+        }
         if (attempt === generation.current) setRestoring(false);
       });
     return cancelSession;
-  }, [clientId, open, cancelSession]);
+  }, [clientId, open, cancelSession, withAI]);
   useEffect(() => {
     if (!email || !session) return;
     const channel = new BroadcastChannel(dbName(email));
@@ -163,36 +178,11 @@ export function useGmailSession(clientId: string) {
         );
       }
     };
-    try {
-      oauth
-        .initTokenClient({
-          client_id: clientId,
-          scope,
-          include_granted_scopes: false,
-          error_callback: fail,
-          callback: async (r) => {
-            if (attempt !== generation.current) return;
-            if (
-              r.error ||
-              !r.access_token ||
-              !r.scope?.split(" ").includes(scope) ||
-              !(Number(r.expires_in) > 0)
-            )
-              return fail();
-            await open(
-              r.access_token,
-              Date.now() + Number(r.expires_in) * 1000,
-              attempt,
-              email,
-            );
-          },
-        })
-        .requestAccessToken(
-          email ? { prompt: "", hint: email } : { prompt: "select_account" },
-        );
-    } catch {
-      fail();
-    }
+    void authorize(clientId, withAI, email)
+      .then((grant) => {
+        if (attempt === generation.current) return open(grant, attempt, email);
+      })
+      .catch(fail);
   }
   return {
     session,

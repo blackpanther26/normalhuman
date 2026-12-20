@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { OAuth2Client } from "google-auth-library";
+import { issueSession, googleConfig } from "../src/app/api/session/proof";
 import { POST } from "../src/app/api/write/route";
 import { tasks } from "../src/lib/generation";
 const url = "https://app.example.com/api/write/";
@@ -11,7 +11,22 @@ const input = {
   context: "Lunch next week",
   consent: true,
 };
-function call(body: object, token = "fixture", origin = new URL(url).origin) {
+async function call(
+  body: object,
+  token?: string,
+  origin = new URL(url).origin,
+) {
+  const config = googleConfig();
+  if (token === undefined && config)
+    token = (
+      await issueSession(
+        config,
+        new URL(url).origin,
+        sub,
+        account,
+        Date.now() + 3600000,
+      )
+    ).proof;
   return POST(
     new Request(url, {
       method: "POST",
@@ -25,43 +40,23 @@ function call(body: object, token = "fixture", origin = new URL(url).origin) {
   );
 }
 const before = { ...process.env };
-const original = OAuth2Client.prototype.verifyIdToken;
+
 const oldFetch = globalThis.fetch;
 const id = "a".repeat(32);
-let email = account,
-  sub = "",
-  verified = true;
+let sub = "";
 test.beforeEach(({}, info) => {
   Object.assign(process.env, {
     GOOGLE_CLIENT_ID: "mock.apps.googleusercontent.com",
     CLOUDFLARE_ACCOUNT_ID: id,
     CLOUDFLARE_API_TOKEN: "server-fixture",
-    AI_ALLOWED_EMAILS: account,
+    GOOGLE_CLIENT_SECRET: "test-web-secret",
   });
-  email = account;
   sub = info.testId;
-  verified = true;
-  Object.defineProperty(OAuth2Client.prototype, "verifyIdToken", {
-    configurable: true,
-    writable: true,
-    value: async ({
-      idToken,
-      audience,
-    }: {
-      idToken: string;
-      audience: string;
-    }) => {
-      if (idToken !== "fixture" || audience !== process.env.GOOGLE_CLIENT_ID)
-        throw Error();
-      return { getPayload: () => ({ sub, email, email_verified: verified }) };
-    },
-  });
   globalThis.fetch = async () => {
     throw Error("Live network disabled");
   };
 });
 test.afterEach(() => {
-  OAuth2Client.prototype.verifyIdToken = original;
   globalThis.fetch = oldFetch;
   process.env = { ...before };
 });
@@ -74,7 +69,7 @@ test("Cloudflare refuses unconfigured, unauthorized, unconsented and excessive r
   for (const key of [
     "CLOUDFLARE_ACCOUNT_ID",
     "CLOUDFLARE_API_TOKEN",
-    "AI_ALLOWED_EMAILS",
+    "GOOGLE_CLIENT_SECRET",
   ]) {
     const stored = process.env[key]!;
     process.env[key] = "";
@@ -89,12 +84,14 @@ test("Cloudflare refuses unconfigured, unauthorized, unconsented and excessive r
   expect((await call(input, "fixture", "https://other.example")).status).toBe(
     403,
   );
-  email = "unknown@example.com";
-  expect((await call({ ...input, account: email })).status).toBe(403);
-  email = account;
-  verified = false;
-  expect((await call(input)).status).toBe(403);
-  verified = true;
+  const wrongSite = await issueSession(
+    googleConfig()!,
+    "https://other.example",
+    sub,
+    account,
+    Date.now() + 3600000,
+  );
+  expect((await call(input, wrongSite.proof)).status).toBe(401);
   expect((await call({ ...input, account: "other@example.com" })).status).toBe(
     403,
   );
@@ -165,4 +162,27 @@ test("Cloudflare errors stay private, fail closed and count toward limits", asyn
     expect(await res.text()).toBe("");
   }
   expect(count).toBe(4);
+});
+
+test("writing prompts distinguish a rewrite, an unfinished sentence and a follow-up", async () => {
+  const prompts: string[] = [];
+  globalThis.fetch = async (url, init) => {
+    const body = await new Request(url, init).json();
+    prompts.push(body.messages.at(-1).content);
+    return Response.json({
+      choices: [{ message: { content: "A suggestion" } }],
+    });
+  };
+  for (const [task, context] of [
+    ["draft", "Draft: coffee sometime??"],
+    ["complete", "Draft: Could we meet at"],
+    ["complete", "Draft: How about coffee tomorrow?"],
+  ]) {
+    expect((await call({ ...input, task, context, prompt: "" })).status).toBe(
+      200,
+    );
+  }
+  expect(prompts[0]).toContain("rewrite");
+  expect(prompts[1]).toContain("missing words");
+  expect(prompts[2]).toContain("follow-up sentence");
 });

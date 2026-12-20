@@ -6,3 +6,5 @@ export function googleClientId() {
     ""
   );
 }
+
+export const gmailScope = "https://www.googleapis.com/auth/gmail.modify";

@@ -18,9 +18,9 @@ export default defineConfig({
         env: {
           PORT: "3287",
           GOOGLE_CLIENT_ID: "mock.apps.googleusercontent.com",
+          GOOGLE_CLIENT_SECRET: "mock-google-secret",
           CLOUDFLARE_API_TOKEN: "mock-only",
           CLOUDFLARE_ACCOUNT_ID: "0".repeat(32),
-          AI_ALLOWED_EMAILS: "tester@example.com",
         },
         url: baseURL,
       },

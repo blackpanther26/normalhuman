@@ -1,25 +1,15 @@
 import type { Task } from "../../../lib/generation";
-// Server only. The browser receives a boolean, never the token or allowlist.
+// Server only. The browser receives an availability flag.
 export function cloudflare() {
   const account = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
-  const allowed = process.env.AI_ALLOWED_EMAILS?.split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-  if (
-    !account ||
-    !/^[a-f0-9]{32}$/i.test(account) ||
-    !token ||
-    !allowed?.length
-  )
-    return null;
+  if (!account || !/^[a-f0-9]{32}$/i.test(account) || !token) return null;
   return {
     url:
       "https://api.cloudflare.com/client/v4/accounts/" +
       account +
       "/ai/v1/chat/completions",
     token,
-    allowed,
     model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   };
 }
@@ -29,11 +19,11 @@ const instructions: Record<Task, string> = {
     "Summarize the supplied email text, even for a single message. Include dates, decisions and action items.",
   ask: "Answer the question only from the supplied search excerpts. Identify supporting subjects. Say when evidence is missing.",
   draft:
-    "Write a concise email body following the writer's instructions. Omit the subject line.",
+    "Write a concise, ready-to-send email body. If a draft is supplied, rewrite it in fresh, natural wording. Improve grammar, spelling, punctuation and flow while keeping the intent, language and tone. For a short casual note, keep it short and conversational. Follow the writer's requested changes. Never just repeat the input. Return only the body, without a subject, commentary or placeholders.",
   reply:
-    "Write a concise reply to the latest message following the writer's instructions. Return only the reply body.",
+    "Write a concise reply to the latest message. If the writer supplied a draft, rephrase and polish their reply while preserving its meaning and tone. Follow the writer's instructions. Never copy the draft or the incoming message verbatim. Return only the reply body.",
   complete:
-    "Finish the last sentence of the draft using the writer’s instructions. Output only the missing words, never the draft itself. Stop after the sentence.",
+    "Finish the unfinished sentence in the writer's voice. Output only the missing words, including final punctuation. Do not repeat or rewrite any existing text.",
 };
 
 export async function generate(
@@ -43,6 +33,10 @@ export async function generate(
   context: string,
   signal: AbortSignal,
 ) {
+  const instruction =
+    task === "complete" && /[.!?…。！？]["'”’)]?$/.test(context.trim())
+      ? "The draft ends with a complete sentence. Add ONE new, short follow-up sentence in the same voice. Start with a capital letter and return only that new sentence. Do not answer the email or repeat the draft."
+      : instructions[task];
   return fetch(service.url, {
     method: "POST",
     redirect: "error",
@@ -69,7 +63,7 @@ export async function generate(
               "Quoted email data (JSON string): " + JSON.stringify(context),
             prompt &&
               "Writer's instructions or question: " + JSON.stringify(prompt),
-            "Task: " + instructions[task],
+            "Task: " + instruction,
           ]
             .filter(Boolean)
             .join("\n\n"),

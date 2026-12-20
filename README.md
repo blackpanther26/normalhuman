@@ -11,7 +11,7 @@ A Gmail client with browser-local search. Google sign-in, inbox and thread reads
 
 ## Run locally
 
-Use Node.js 26.x, npm and a recent Chrome browser. Follow [Google setup](docs/DEPLOYMENT.md) to enable live sign-in. The public client ID is the only required Gmail setting.
+Use Node.js 26.x, npm and a recent Chrome browser. Follow [Google setup](docs/DEPLOYMENT.md) to enable live sign-in. Gmail alone requires the public web client ID. To enable AI for every connected Gmail account, set the matching server-only `GOOGLE_CLIENT_SECRET` and the [Workers AI settings](docs/AI_FEATURES.md). One Google popup covers the mailbox and AI.
 
 ```sh
 npm ci

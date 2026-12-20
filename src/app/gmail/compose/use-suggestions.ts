@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { RequestAI } from "../ai/job";
 import { type Result } from "@/lib/assist";
 import type { Letter } from "@/lib/gmail/types";
+const draftLimit = 2000;
+type Suggestion = Result & { action: "insert" | "replace" | "append" };
 export function useSuggestions(
   letter: Letter,
   context: string,
@@ -9,9 +11,11 @@ export function useSuggestions(
   busy: boolean,
 ) {
   const [instructions, setInstructions] = useState("");
-  const [result, setResult] = useState<Result>();
+  const [result, setResult] = useState<Suggestion>();
   function suggest(complete: boolean) {
     if (busy) return;
+    setResult(undefined);
+    const draft = letter.text.slice(-draftLimit).trim();
     const fallback = complete
       ? letter.text.endsWith("?")
         ? "\n\nThank you for your help."
@@ -29,13 +33,18 @@ export function useSuggestions(
         letter.inReplyTo &&
         context &&
         "Thread: " + context.slice(-1700),
-      letter.text && "Draft: " + letter.text.slice(-2000),
+      draft && "Draft: " + draft,
     ]
       .filter(Boolean)
       .join("\n\n");
     request({
       task: complete ? "complete" : letter.inReplyTo ? "reply" : "draft",
-      prompt: instructions,
+      prompt:
+        instructions.trim() ||
+        (draft && !complete
+          ? "Rewrite my draft in fresh, natural wording. Keep my meaning and tone, and fix spelling and grammar."
+          : ""),
+      draft,
       context: excerpts,
       fallback,
       done: (result) => {
@@ -46,7 +55,13 @@ export function useSuggestions(
           /^[\p{L}\p{N}]/u.test(result.text)
         )
           result = { ...result, text: " " + result.text };
-        setResult(result);
+        // A partial excerpt must never replace the full message.
+        const partial =
+          letter.text.length > draftLimit ||
+          letter.text.includes("---------- Forwarded message ----------");
+        const action =
+          complete || !draft ? "insert" : partial ? "append" : "replace";
+        setResult({ ...result, action });
       },
     });
   }

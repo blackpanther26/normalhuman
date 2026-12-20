@@ -36,7 +36,7 @@ test("denied GIS request never opens Gmail", async ({ page }) => {
   await page.route("https://accounts.google.com/gsi/client*", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: 'window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({error:"access_denied"})})}}}',
+      body: 'window.google={accounts:{oauth2:{initCodeClient:o=>({requestCode:()=>o.callback({error:"access_denied"})})}}}',
     }),
   );
   await page.goto("/");
@@ -125,7 +125,17 @@ test("incomplete Google script and incomplete Gmail profile each show a recovera
   await page.route("https://accounts.google.com/gsi/client*", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: `window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>o.callback({scope:o.scope,access_token:"test",expires_in:3600})})}}}`,
+      body: `window.google={accounts:{oauth2:{initCodeClient:o=>({requestCode:()=>o.callback({code:"stub"})})}}}`,
+    }),
+  );
+  await page.route("**/api/session/", (r) =>
+    r.fulfill({
+      json: {
+        token: "test",
+        email: "test@example.com",
+        proof: "test-session",
+        until: Date.now() + 3600000,
+      },
     }),
   );
   await page.route("https://gmail.googleapis.com/**", (r) =>
@@ -157,4 +167,27 @@ test("signing out in one tab locks the other tab and clears its saved login", as
     other.getByRole("button", { name: "Connect Gmail" }),
   ).toBeVisible();
   await expect(other.locator(".list .row")).toHaveCount(0);
+});
+
+test("Google identity and Gmail profile must match before opening the mailbox", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await click(page, "Sign out / switch");
+  await page.route("**/api/session/", (r) =>
+    r.fulfill({
+      json: {
+        token: "test-only-token",
+        email: "different@example.com",
+        proof: "different",
+        until: Date.now() + 3600000,
+      },
+    }),
+  );
+  await click(page, "Connect Gmail");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "same account",
+  );
+  await expect(page.locator(".gmail")).toHaveCount(0);
+  expect(state.sent).toHaveLength(0);
 });
