@@ -1,0 +1,21 @@
+.login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--paper);
+}
+.login > div {
+  padding: 26px;
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 20px;
+}
+.login .brand {
+  height: 54px;
+  margin-bottom: 18px;
+}
+.login p {
+  font-size: 14px;
+  line-height: 1.7;
+}

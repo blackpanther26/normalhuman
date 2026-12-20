@@ -1,0 +1,38 @@
+@media (max-width: 1100px) {
+  .sidebar {
+    padding: 0 9px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .bar {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 960px) {
+  .mobile {
+    display: block;
+  }
+  .icon {
+    height: 40px;
+    width: 36px;
+  }
+  .bar {
+    gap: 2px;
+    height: 58px;
+  }
+  .brand {
+    height: 60px;
+    font-size: 18px;
+  }
+  .reading {
+    padding: 20px 16px;
+  }
+  .sidebar {
+    padding: 0 16px;
+  }
+  input,
+  .tiptap {
+    font-size: 16px;
+  }
+}

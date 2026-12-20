@@ -1,5 +1,5 @@
 import { deleteDB } from "idb";
-import type { Conversation } from "./api";
+import type { Conversation } from "./types";
 export type Mode = "keyword" | "vector" | "hybrid";
 export type Row = {
   id: string;

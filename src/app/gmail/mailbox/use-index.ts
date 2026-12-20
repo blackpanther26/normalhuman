@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import {
-  GmailError,
-  pool,
-  type Conversation,
-  type Gmail,
-  type Profile,
-} from "@/lib/gmail/api";
+import { GmailError, type Gmail } from "@/lib/gmail/api";
+import { pool } from "@/lib/gmail/pool";
+import type { Profile, Conversation } from "@/lib/gmail/types";
 import {
   compact,
   dbName,
@@ -99,7 +95,7 @@ export function useIndex(api: Gmail, profile: Profile) {
   }, [reconcile]);
   useEffect(() => {
     const w = new Worker(
-      new URL("../../lib/gmail/search.worker.ts", import.meta.url),
+      new URL("../../../lib/gmail/search.worker.ts", import.meta.url),
     );
     worker.current = w;
     let disposed = false;
@@ -194,3 +190,5 @@ export function useIndex(api: Gmail, profile: Profile) {
     },
   };
 }
+
+export type MailIndex = ReturnType<typeof useIndex>;

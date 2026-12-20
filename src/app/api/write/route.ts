@@ -1,3 +1,4 @@
+import { googleClientId } from "../../../lib/gmail/google-client";
 import { OAuth2Client } from "google-auth-library";
 import { z } from "zod";
 import { tasks, maxContext, maxPrompt } from "../../../lib/generation";
@@ -53,8 +54,7 @@ async function read(req: Request) {
 
 export async function POST(req: Request) {
   const service = cloudflare();
-  const audience =
-    process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+  const audience = googleClientId();
   if (!service || !audience) return reject(503);
   // Next may construct req.url with the bind address instead of the browser host.
   const url = new URL(req.url);

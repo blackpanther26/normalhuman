@@ -6,20 +6,11 @@ import {
   ResizableHandle,
 } from "@/components/ui/resizable";
 import { Button } from "@/components/ui/button";
-import { useTheme } from "next-themes";
-import {
-  belongs,
-  blank,
-  key,
-  last,
-  matches,
-  reply,
-  seed,
-  workspace,
-  type Thread,
-  type Workspace,
-} from "@/lib/mail";
-import Sidebar, { folders } from "./sidebar";
+import { seed } from "@/lib/sample-mail";
+import { Commands, useShortcuts } from "./commands";
+import { useGuestWorkspace } from "./use-guest-workspace";
+import { belongs, blank, last, matches, reply, type Thread } from "@/lib/mail";
+import Sidebar from "./sidebar";
 import ThreadList from "./thread-list";
 import ThreadDisplay from "./thread-display";
 import AskAi from "./ask-ai";
@@ -30,33 +21,8 @@ function subscribe(fn: () => void) {
   window.addEventListener("resize", fn);
   return () => window.removeEventListener("resize", fn);
 }
-function load() {
-  try {
-    const raw = localStorage.getItem(key);
-    return {
-      data: raw === null ? seed(Date.now()) : workspace.parse(JSON.parse(raw)),
-      invalid: false,
-    };
-  } catch {
-    return { data: seed(Date.now()), invalid: true };
-  }
-}
-function awaken(data: Workspace) {
-  if (!data.threads.some((t) => t.wake && t.wake <= Date.now())) return data;
-  return {
-    ...data,
-    threads: data.threads.map((t) =>
-      t.wake && t.wake <= Date.now()
-        ? { ...t, box: "Inbox" as const, wake: undefined }
-        : t,
-    ),
-  };
-}
 export default function Mail() {
-  const [initial] = useState(load);
-  const [data, setData] = useState(() => awaken(initial.data));
-  const [invalid, setInvalid] = useState(initial.invalid);
-  const [failed, setFailed] = useState(false);
+  const { data, setData, invalid, setInvalid, failed } = useGuestWorkspace();
   const [folder, setFolder] = useState("Inbox");
   const [query, setQuery] = useState("");
   const [unread, setUnread] = useState(false);
@@ -64,10 +30,8 @@ export default function Mail() {
   const [view, setView] = useState<"menu" | "list" | "read">("list");
   const [dialog, show] = useState<"ask" | "compose" | "reset" | "commands">();
   const [editing, setEditing] = useState("");
-  const [command, setCommand] = useState("");
   const [notice, notify] = useState("");
   const mobile = useSyncExternalStore(subscribe, compact, () => false);
-  const { setTheme } = useTheme();
   const threads = data.threads.filter((t) => t.account === data.account);
   const items = threads
     .filter(
@@ -76,19 +40,6 @@ export default function Mail() {
     .sort((a, b) => last(b).at - last(a).at);
   const current = items.find((t) => t.id === id) ?? items[0];
   const draft = threads.find((t) => t.id === editing);
-  useEffect(() => {
-    if (invalid) return;
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-      queueMicrotask(() => setFailed(false));
-    } catch {
-      queueMicrotask(() => setFailed(true));
-    }
-  }, [data, invalid]);
-  useEffect(() => {
-    const timer = setInterval(() => setData(awaken), 15000);
-    return () => clearInterval(timer);
-  }, []);
   useEffect(() => {
     if (notice) {
       const timer = setTimeout(() => notify(""), 3000);
@@ -155,49 +106,9 @@ export default function Mail() {
     } else notify("Draft kept in this workspace");
   }
   function commands() {
-    setCommand("");
     show("commands");
   }
-  useEffect(() => {
-    let prefix = 0;
-    function keydown(e: KeyboardEvent) {
-      if (dialog) return;
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        commands();
-        return;
-      }
-      if (
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        (e.target as HTMLElement).closest(
-          "input,select,textarea,[contenteditable]",
-        )
-      )
-        return;
-      if (e.key === "g") prefix = Date.now();
-      else if (Date.now() - prefix < 1200) {
-        const target = (
-          { i: "Inbox", s: "Sent", d: "Drafts" } as Record<string, string>
-        )[e.key];
-        if (target) go(target);
-        prefix = 0;
-      }
-    }
-    window.addEventListener("keydown", keydown);
-    return () => window.removeEventListener("keydown", keydown);
-  }, [dialog]);
-  const actions: [string, () => void][] = [
-    ...Object.keys(folders).map((f): [string, () => void] => [f, () => go(f)]),
-    ["Compose", () => edit()],
-    ["Ask your inbox", () => show("ask")],
-    ["Dark theme", () => setTheme("dark")],
-    ["Light theme", () => setTheme("light")],
-  ];
-  const filtered = actions.filter(([s]) =>
-    s.toLowerCase().includes(command.toLowerCase()),
-  );
+  useShortcuts(!!dialog, commands, go);
   const sidebar = (
     <Sidebar
       account={data.account}
@@ -284,40 +195,12 @@ export default function Mail() {
         </p>
       )}
       {dialog === "commands" && (
-        <Modal
-          title="Commands"
+        <Commands
+          go={go}
+          compose={() => edit()}
+          ask={() => show("ask")}
           close={() => show(undefined)}
-          description="Ctrl / ⌘ K opens commands. Press G then I, D or S for Inbox, Drafts or Sent."
-        >
-          <input
-            className="field"
-            placeholder="Find a command"
-            value={command}
-            onChange={(e) => setCommand(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && filtered.length) {
-                show(undefined);
-                filtered[0]![1]();
-              }
-            }}
-          />
-          <div className="grid">
-            {filtered.map(([label, action]) => (
-              <Button
-                key={label}
-                variant="ghost"
-                className="justify-start"
-                onClick={() => {
-                  show(undefined);
-                  action();
-                }}
-              >
-                {label}
-              </Button>
-            ))}
-            {!filtered.length && "No matching command"}
-          </div>
-        </Modal>
+        />
       )}
       {dialog === "reset" && (
         <Modal

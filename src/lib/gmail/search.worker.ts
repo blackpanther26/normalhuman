@@ -1,3 +1,4 @@
+import { vectors as embed, resetModel } from "./embeddings";
 import { create, insert, remove, search } from "@orama/orama";
 import { openDB, type IDBPDatabase } from "idb";
 import type { Command, EventData, Row } from "./index";
@@ -97,63 +98,11 @@ async function put(row: Row) {
   if (vector) await insert(semantic, { ...metadata, vector });
   rows.set(row.id, row);
 }
-async function load() {
-  const { env, BertTokenizer, AutoModel, FeatureExtractionPipeline } =
-    await import("@huggingface/transformers");
-  env.allowRemoteModels = false;
-  env.allowLocalModels = true;
-  env.localModelPath = self.location.origin + "/models/";
-  env.useBrowserCache = true;
-  const wasm = env.backends.onnx.wasm!;
-  wasm.numThreads = 1;
-  wasm.wasmPaths = self.location.origin + "/ort/";
-  const read = async (file: string) => {
-    const r = await fetch("/models/minilm-v1/" + file, {
-      cache: "force-cache",
-    });
-    if (!r.ok) throw Error("Missing tokenizer");
-    return r.json();
-  };
-  const tokenizer = new BertTokenizer(
-    await read("tokenizer.json"),
-    await read("tokenizer_config.json"),
-  );
-  const model = await AutoModel.from_pretrained("minilm-v1", {
-    device: "wasm",
-    dtype: "q8",
-    progress_callback: (info) => {
-      if (info.status === "progress") {
-        status =
-          "Loading " +
-          info.file.split("/").at(-1) +
-          " " +
-          Math.round(info.progress || 0) +
-          "%";
-        report();
-      }
-    },
+function vectors(texts: string[]) {
+  return embed(texts, (message) => {
+    status = message;
+    report();
   });
-  return new FeatureExtractionPipeline({
-    model,
-    tokenizer,
-    task: "feature-extraction",
-  });
-}
-let model: ReturnType<typeof load> | undefined;
-async function vectors(texts: string[]) {
-  const run = await (model ??= load());
-  const output = await run(texts, { pooling: "mean", normalize: true });
-  const values = output.tolist() as number[][];
-  if (
-    values.some(
-      (v) =>
-        v.length !== 384 ||
-        !v.every(Number.isFinite) ||
-        Math.abs(Math.hypot(...v) - 1) > 0.001,
-    )
-  )
-    throw Error("Invalid vector");
-  return values;
 }
 let running = false,
   enabled = false;
@@ -182,7 +131,7 @@ async function pump() {
     }
     status = "Semantic search ready";
   } catch {
-    model = undefined;
+    resetModel();
     enabled = false;
     status = "Model unavailable. Retry indexing or use keywords.";
   } finally {
@@ -244,7 +193,7 @@ async function handle(c: Command) {
       ids = results.hits.map((h) => h.id);
       if (c.mode === "hybrid") ids.push(...text.hits.map((h) => h.id));
     } catch {
-      model = undefined;
+      resetModel();
       throw Error("Semantic query failed. Retry or use Keyword.");
     }
   }

@@ -1,6 +1,6 @@
 # NormalHuman
 
-A Gmail client with browser-local search. Google sign-in, inbox and thread reads, refresh, and semantic search passed a read-only test with a real account on localhost. Gmail writes and delivery have only been tested with mocks. The public site still runs the guest release.
+A Gmail client with browser-local search. Google sign-in, inbox and thread reads, refresh, and semantic search passed a read-only test with a real account on localhost. Gmail writes and delivery have only been tested with mocks. Each deployment needs its own [Google OAuth configuration](docs/DEPLOYMENT.md) to enable sign-in.
 
 - **/ and /mail/** connect to Gmail through Google Identity Services. Opening an unread conversation marks it read in Gmail. Use Mark unread to undo. Read threads, change labels, archive, mark read, compose, reply, forward, download attachments and manage Gmail drafts. Confirming Send via Gmail is a real delivery request. Drafts require an explicit save.
 - **Reading** shows formatted mail and embedded images. Choose **Show images** for one message or **Show images for this session** to load external images in messages you open until reload or sign-out. **Original colors** restores the sender’s styling in dark mode. **Plain text** switches views. External image requests may reveal an open to the sender.
@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Without a client ID, the home page shows setup guidance and links to the demo. First build downloads pinned model assets from Hugging Face and verifies their hashes. Stop the development server before building.
+Open http://localhost:3000. Without a client ID, the home page offers the demo and explains that Gmail is unavailable. First build downloads pinned model assets from Hugging Face and verifies their hashes. Stop the development server before building.
 
 ```sh
 npm run build
