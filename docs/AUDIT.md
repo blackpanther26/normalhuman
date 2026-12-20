@@ -1,4 +1,29 @@
-# Restoration audit · 19 December 2026
+# Gmail revision · 20 December 2026
+
+Reviewed the original 6fc60b3 implementation and the 4fbdef2 guest release. The guest-only approach removed the product’s core purpose. The local correction keeps Next.js 16, React 19, Node 26, the three-pane design, editor, themes and separate demo. The current source needs a Next.js server for the optional writer and public configuration. The historical static instructions below describe only the previous release.
+
+| Component   | Original                    | Guest release          | Gmail revision                                                |
+| ----------- | --------------------------- | ---------------------- | ------------------------------------------------------------- |
+| Identity    | Clerk                       | None                   | Google Identity Services, encrypted tab session               |
+| Mail        | Aurinko and tRPC            | Synthetic              | Gmail REST from the browser                                   |
+| Persistence | Prisma/PostgreSQL           | localStorage           | Gmail plus account-scoped IndexedDB index                     |
+| Retrieval   | Orama and Gemini embeddings | Word matching          | Orama and local normalized MiniLM vectors                     |
+| Assistance  | Gemini API                  | Browser model or rules | Cloudflare Workers AI with per-request review and local rules |
+| Runtime     | Next.js                     | Static export          | Next.js on Node 26                                            |
+
+## Test evidence
+
+- Fresh npm ci and model provisioning in an empty directory succeeded. npm audit reported zero findings after upgrading Transformers.js. npm warns about end-of-support ESLint 9 in development.
+- Strict TypeScript, ESLint and production build passed. A separate Chrome smoke check confirmed setup guidance without credentials, a working privacy page and a disabled server writer.
+- 35 checks cover the guest demo, Gmail UI, AI consent and redaction, same-origin access, token verification, limits, provider errors and local fallback. They use intercepted Google traffic and mocked Cloudflare responses.
+- Synthetic Gmail tests covered automatic read state, rollback, manual unread, cached opens, composer padding, reload and sign-out. Synthetic HTML tests verified styled links, embedded images, remote image blocking and opt-in, mobile rendering and plain-text fallback when a Gmail body part fails. Live HTML rendering remains unverified.
+- Browser layout checks cover the first and last selection gaps, composer focus borders, long attachment names, scrolling with 40 labels, and desktop, phone and landscape viewports as narrow as 320 pixels.
+- Synthetic newsletter tests check dark theme contrast on the main mail surfaces, sender color restoration, HTTPS retries, session image controls and readable fallbacks. Individual sender hosts were not contacted.
+- Actual Chrome WASM inference and Orama returned the puppy vaccination thread first for “canine immunization clinic”. The tests also verified vector persistence after reauthorization, older-page indexing, stale history recovery, blocked-model fallback and account cleanup.
+- On 20 December 2026, Google sign-in on localhost loaded a real Gmail inbox. Refresh returned the same first page in the same order. This earlier live test predates automatic mark-as-read. A query with no keyword matches returned three results in both semantic and hybrid modes. Both ranked a relevant conversation first.
+- The live test used read operations only. Incoming message changes, Gmail writes and delivery remain covered by mocks only. Separate live Cloudflare checks used synthetic text for all five actions. Llama 3.3 70B retained an action item the smaller model missed. The full signed-in AI workflow has only been tested with mocks. Production still runs the guest release. See [configuration](DEPLOYMENT.md).
+
+## Historical guest restoration audit · 19 December 2026
 
 Baseline [6fc60b3](https://github.com/blackpanther26/normalhuman/tree/6fc60b3) matched GitHub HEAD and the clean local checkout. The README's Vercel URL returned HTTP 404. No production keys, mailbox contents or provider accounts were used. Credential expiry and billing status remain unknown.
 

@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (err) => {
     throw err;
   });
-  await page.goto("/");
+  await page.goto("/demo/");
   await expect(button(page, /Launch week schedule/)).toBeVisible();
 });
 test("guest, filter, search and switch", async ({ page }) => {
@@ -79,18 +79,7 @@ test("compose, autosave and send stay local", async ({ page }) => {
   await expect(page.locator("article")).toContainText("team@example.net");
   expect(calls).toEqual([]);
 });
-test("assistant recovers from model failure and replies", async ({ page }) => {
-  await page.evaluate(() =>
-    Object.defineProperty(window, "LanguageModel", {
-      value: {
-        availability: async () => "available",
-        create: async () => {
-          throw Error("busy");
-        },
-      },
-      configurable: true,
-    }),
-  );
+test("demo uses local rules for answers and replies", async ({ page }) => {
   await button(page, "Ask your inbox").click();
   await button(page, "When is the launch walkthrough?").click();
   const dialog = page.getByRole("dialog");
@@ -118,7 +107,7 @@ test("assistant recovers from model failure and replies", async ({ page }) => {
 });
 test("mobile folders, reader, editor and theme", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
-  await page.goto("/mail/");
+  await page.goto("/demo/");
   await button(page, /Launch week/).click();
   await expect(heading(page, launch)).toBeVisible();
   if (process.env.CAPTURE) await page.screenshot({ path: "../work/phone.png" });
@@ -168,26 +157,15 @@ test("shortcuts, snooze, mute and read actions", async ({ page }) => {
   await folder(page, "Inbox");
   await expect(heading(page, launch)).toBeVisible();
 });
-test("model adapter displays a successful mocked completion as text", async ({
-  page,
-}) => {
-  await page.evaluate(() =>
-    Object.defineProperty(window, "LanguageModel", {
-      value: {
-        availability: async () => "available",
-        create: async () => ({
-          prompt: async (prompt: string) =>
-            prompt.includes("overview") ? "wrong" : "<b>Test output</b>",
-          destroy() {},
-        }),
-      },
-      configurable: true,
-    }),
-  );
+test("demo suggestions never request cloud AI", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route("**/api/write/**", (r) => {
+    calls.push(r.request().url());
+    return r.abort();
+  });
   await button(page, "Summarize").click();
-  await expect(page.locator(".answer")).toContainText("On-device AI");
-  await expect(page.locator(".answer")).toContainText("<b>Test output</b>");
-  await expect(page.locator(".answer b")).toHaveCount(0);
+  await expect(page.locator(".answer")).toContainText("Local rules · Demo");
+  expect(calls).toEqual([]);
 });
 test("a second browser has a fresh inbox", async ({
   page,
@@ -197,7 +175,7 @@ test("a second browser has a fresh inbox", async ({
   await button(page, "Move to Trash").click();
   const other = await browser.newPage({ baseURL });
   try {
-    await other.goto("/");
+    await other.goto("/demo/");
     await expect(heading(other, launch)).toBeVisible();
     await expect(button(page, /Launch week/)).toHaveCount(0);
   } finally {
@@ -205,12 +183,6 @@ test("a second browser has a fresh inbox", async ({
   }
 });
 test("no model, no matches and no network delivery route", async ({ page }) => {
-  await page.evaluate(() =>
-    Object.defineProperty(window, "LanguageModel", {
-      value: undefined,
-      configurable: true,
-    }),
-  );
   await button(page, "Ask your inbox").click();
   await page.getByLabel("Question").fill("quokka");
   await button(page, "Ask").click();

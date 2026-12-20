@@ -3,8 +3,9 @@ import { GeistSans } from "geist/font/sans";
 import { type Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 export const metadata: Metadata = {
-  title: "NormalHuman · Guest mail",
-  description: "Explore a private sample inbox and on-device writing tools.",
+  title: "NormalHuman · Gmail",
+  description:
+    "Gmail with on-device search and optional Cloudflare writing assistance.",
   icons: { icon: "/gold.svg" },
 };
 export default function RootLayout({

@@ -1,14 +1,9 @@
-# Codebase guide
+# Code reading order
 
-Read the client in the following order.
-
-1. **src/app/layout.tsx, page.tsx and mail/page.tsx** set the theme, font and loading state. Both routes reach the same client component.
-2. **src/lib/mail.ts** defines the Zod schemas, seed data, address book and pure folder/search operations. Trace `belongs`, `matches`, `reply` and `send`.
-3. **src/app/mail/mail.tsx** owns the workspace, filters, active dialog and responsive navigation. Follow `load` → `open` → `update` → the storage effect. `awaken` handles due snoozes.
-4. **sidebar.tsx, thread-list.tsx and thread-display.tsx** render folder counts, search, date groups, participants, messages and actions. **common.tsx** contains the shared modal, initials and HTML allowlist.
-5. **email-editor.tsx** handles Tiptap, autosave, validation and explicit suggestion insertion. **editor-menubar.tsx** retains the original formatting tools. **ask-ai.tsx** and **src/lib/assist.ts** implement retrieval and optional inference.
-6. **tests/mail.spec.ts** exercises the built application. **scripts/pack.mjs** creates the Vercel static payload and hashes inline scripts for the security policy. **scripts/serve.mjs** previews those files locally.
-
-## Request lifecycle
-
-A GET for / or /mail/ loads a static shell, style, chunks and fonts. The client reads storage, computes the active view, and handles subsequent operations in memory. A simulated reply updates localStorage without an HTTP request. To debug a stale view, inspect account, folder, query and unread state before checking the storage key. Never paste private inbox data into a bug report.
+1. **src/app/page.tsx** reuses **src/app/mail/page.tsx**. The server passes only the public web client ID and AI availability flag to the browser.
+2. **src/app/gmail/connect.tsx** starts the Google popup, calls Gmail profile, guards reconnects and handles sign-out and revocation. **src/lib/gmail/api.ts** centralizes authenticated requests, MIME parsing, thread changes and message construction.
+3. **src/app/gmail/inbox.tsx** owns folder navigation, selection and actions. Follow list → thread → modify → thread refresh. **editor.tsx** shares the original Tiptap menu, saves Gmail drafts and requests explicit send confirmation.
+4. **src/app/gmail/use-index.ts** reconciles history and passes compact rows from **src/lib/gmail/index.ts** to **search.worker.ts**. Trace initialize → put → pump → search. **scripts/models.mjs** prepares model files before development or production builds.
+5. **src/app/gmail/assistant.tsx** handles AI preview, consent, identity and fallback. **src/app/api/write/route.ts** validates requests and limits usage. **config.ts** selects the model and calls Cloudflare. **src/lib/assist.ts** supplies local demo rules.
+6. **src/app/demo/page.tsx** mounts the guest mailbox. **src/app/mail/mail.tsx** and **src/lib/mail.ts** are specific to synthetic mail. Never wire their simulated sends into Gmail.
+7. **tests/gmail.spec.ts** intercepts GIS and Gmail while exercising real browser indexing. **tests/provider.spec.ts** mocks identity verification and upstream failures. **tests/mail.spec.ts** covers the optional demo.

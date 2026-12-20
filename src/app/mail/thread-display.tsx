@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type Thread, name } from "@/lib/mail";
-import { assist, context, highlights, type Result } from "@/lib/assist";
+import { demoResult, highlights, type Result } from "@/lib/assist";
 import { IconButton, Modal, Avatar, clean, date, time } from "./common";
 export default function ThreadDisplay({
   t,
@@ -31,7 +31,7 @@ export default function ThreadDisplay({
   const [more, setMore] = useState(false);
   const [label, setLabel] = useState("");
   const [summary, setSummary] = useState<Result>();
-  const [busy, setBusy] = useState(false);
+
   if (!t)
     return (
       <div className="empty h-full">
@@ -140,22 +140,14 @@ export default function ThreadDisplay({
           {t.messages.length > 0 && (
             <button
               className="accent ml-auto flex items-center gap-1.5 text-[13px] font-medium"
-              disabled={busy}
-              onClick={async () => {
+
+              onClick={() => {
                 if (summary) return setSummary(undefined);
-                setBusy(true);
-                setSummary(
-                  await assist(
-                    "Summarize the conversation in two lines including any requests and dates.",
-                    context(t),
-                    highlights(t),
-                  ),
-                );
-                setBusy(false);
+                setSummary(demoResult(highlights(t)));
               }}
             >
               <Sparkles />
-              {busy ? "Summarizing…" : summary ? "Hide summary" : "Summarize"}
+              {summary ? "Hide summary" : "Summarize"}
             </button>
           )}
         </div>

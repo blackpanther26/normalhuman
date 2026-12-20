@@ -1,0 +1,196 @@
+import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  GmailError,
+  pool,
+  type Conversation,
+  type Gmail,
+  type Profile,
+} from "@/lib/gmail/api";
+import {
+  compact,
+  dbName,
+  type Command,
+  type EventData,
+  type Row,
+  type Mode,
+  type Filter,
+} from "@/lib/gmail/index";
+
+export function useIndex(api: Gmail, profile: Profile) {
+  const worker = useRef<Worker | null>(null);
+  const request = useRef(0);
+  const recentThreads = useRef(new Map<string, Conversation>());
+  const [info, setInfo] = useState({
+    count: 0,
+    indexed: 0,
+    status: "Preparing search…",
+    warning: "",
+  });
+  const [hits, setHits] = useState<Row[]>();
+  const [problem, setProblem] = useState("");
+  const [pending, setPending] = useState(false);
+  const [older, setOlder] = useState("");
+  const [loading, setLoading] = useState(false);
+  const post = useCallback((c: Command) => worker.current?.postMessage(c), []);
+  const feed = useCallback(
+    (
+      items: Conversation[],
+      remove: string[] = [],
+      cursor?: string,
+      reset = false,
+    ) => {
+      const cache = recentThreads.current;
+      if (reset) cache.clear();
+      const rows: Row[] = [];
+      for (const t of items) {
+        if (t.draftId) continue;
+        cache.delete(t.id);
+        cache.set(t.id, t);
+        if (cache.size > 24) cache.delete(cache.keys().next().value!);
+        const row = compact(t);
+        if (row) rows.push(row);
+        else remove.push(t.id);
+      }
+      for (const id of remove) cache.delete(id);
+      post({ kind: "sync", rows, remove, cursor, reset });
+    },
+    [post],
+  );
+  const reconcile = useCallback(
+    async (cursor: string, known?: Set<string>) => {
+      try {
+        const changes = await api.changes(cursor);
+        const removed: string[] = [];
+        const items = await pool(
+          [...changes.ids].filter((id) => !known || known.has(id)),
+          async (id) => {
+            try {
+              return await api.thread(id);
+            } catch (e) {
+              if (e instanceof GmailError && e.status === 404) {
+                removed.push(id);
+                return;
+              }
+              throw e;
+            }
+          },
+        );
+        feed(
+          items.filter((t): t is Conversation => !!t),
+          removed,
+          changes.latest,
+        );
+        return changes.latest;
+      } catch (e) {
+        if (!(e instanceof GmailError) || e.status !== 404) throw e;
+        const next = (await api.profile()).historyId;
+        feed([], [], next, true);
+        const recent = await api.list("ALL");
+        feed(recent.items);
+        setOlder(recent.next || "");
+        return next;
+      }
+    },
+    [api, feed],
+  );
+  const cursor = useRef("");
+  const sync = useCallback(async () => {
+    if (cursor.current) cursor.current = await reconcile(cursor.current);
+  }, [reconcile]);
+  useEffect(() => {
+    const w = new Worker(
+      new URL("../../lib/gmail/search.worker.ts", import.meta.url),
+    );
+    worker.current = w;
+    let disposed = false;
+    w.onerror = () => {
+      setProblem("Search worker unavailable. Use Gmail search.");
+      setPending(false);
+    };
+    w.onmessage = async (e: MessageEvent<EventData>) => {
+      const data = e.data;
+      if (data.kind === "ready") {
+        try {
+          if (data.cursor && data.cursor !== profile.historyId) {
+            cursor.current = await reconcile(data.cursor, new Set(data.ids));
+          } else cursor.current = profile.historyId;
+          if (disposed) return;
+          const recent = await api.list("ALL");
+          if (disposed) return;
+          feed(recent.items, [], cursor.current);
+          setOlder(recent.next || "");
+        } catch {
+          if (!disposed) {
+            setProblem(
+              "Recent index refresh failed. Cached results may be stale. Reload to retry.",
+            );
+          }
+        }
+      }
+      if (data.kind === "status") setInfo(data);
+      if (data.kind === "error") {
+        setProblem(data.error);
+        setPending(false);
+      }
+      if (data.kind === "result" && data.request === request.current) {
+        setPending(false);
+        setHits(data.rows);
+      }
+    };
+    post({ kind: "start", db: dbName(profile.emailAddress) });
+    return () => {
+      disposed = true;
+      w.terminate();
+      worker.current = null;
+      cursor.current = "";
+    };
+  }, [api, profile, post, reconcile, feed]);
+  async function more() {
+    setLoading(true);
+    setProblem("");
+    try {
+      const data = await api.list("ALL", older);
+      feed(data.items);
+      setOlder(data.next || "");
+    } catch {
+      setProblem("Older mail could not be indexed. Retry.");
+    } finally {
+      setLoading(false);
+    }
+  }
+  function find(term: string, mode: Mode, filter: Filter) {
+    setPending(true);
+    setProblem("");
+    setHits([]);
+    post({ kind: "search", term, mode, filter, request: ++request.current });
+  }
+  function clear() {
+    request.current++;
+    setPending(false);
+    setHits(undefined);
+    setProblem("");
+  }
+  return {
+    cached(id: string) {
+      return recentThreads.current.get(id);
+    },
+    setUnread(id: string, unread: boolean) {
+      setHits((hits) => hits?.map((h) => (h.id === id ? { ...h, unread } : h)));
+    },
+    info,
+    hits,
+    problem,
+    pending,
+    older,
+    loading,
+    more,
+    find,
+    clear,
+    sync,
+    feed,
+    embed() {
+      setProblem("");
+      post({ kind: "embed" });
+    },
+  };
+}

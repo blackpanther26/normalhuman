@@ -1,46 +1,40 @@
-# Static deployment on Vercel Hobby
+# NormalHuman setup and deployment
 
-NormalHuman is a personal guest-mail demo. On 19 December 2026, the original [production domain](https://normalhuman-two.vercel.app/) was restored on the existing NormalHuman Hobby project. Commit 1b7a235 was deployed from restore/guest-mail via the CLI. All 12 anonymous production browser tests passed, and the homepage matched the local HTML byte for byte.
+## Enable Google for a test user
 
-**Release caution.** The project is still linked to GitHub main, which contained the historical connected application at release time. A future successful main deployment could supersede this build. Review and integrate the restoration branch before deploying main again. Keep the static packaging and security headers in the release workflow.
+1. In [Google Cloud](https://console.cloud.google.com/), select or create a project. Enable the [Gmail API](https://console.cloud.google.com/apis/library/gmail.googleapis.com). Stay on Standard Tier. No paid quota, Scaled Tier or billing is needed.
+2. Open Google Auth Platform → Branding. Set the app name, support email and developer contact. Under Audience select External and Testing. Add each designated Google address to Test users. Workspace administrators may independently block access.
+3. Under Data Access add only `https://www.googleapis.com/auth/gmail.modify`. This [restricted scope](https://developers.google.com/workspace/gmail/api/auth/scopes) covers profile, reading, sending, drafts and mailbox changes. Full permanent mailbox deletion access is unnecessary.
+4. Under Clients create an OAuth client of type **Web application**. Add these exact authorized JavaScript origins, without paths or trailing slashes.
+   - `http://localhost:3000`
+   - `https://normalhuman-two.vercel.app`
+   - Add an additional stable staging origin only if using it. Wildcard preview hosts are unsuitable.
+5. The [popup token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) needs no redirect URI or client secret. Put the public client ID in the repository root's ignored .env.local as `NEXT_PUBLIC_GOOGLE_CLIENT_ID=YOUR_ID.apps.googleusercontent.com`. Set `NEXT_PUBLIC_SUPPORT_EMAIL` to a public support contact. Restart the server. A server setting named GOOGLE_CLIENT_ID takes precedence if defined. Both refer to the same public web ID.
+6. Open http://localhost:3000 and choose Connect Gmail. Sign in as an added tester. Confirm the correct account, open an already-read thread, compare labels and refresh. Opening an unread thread marks it read in Gmail. Save a disposable draft if desired. Avoid Send during verification. Sign out and check the browser's IndexedDB pane for removal. Disconnect also requests Google revocation.
 
-## Cost and configuration
+## Optional Cloudflare Workers AI
 
-Target recurring infrastructure cost is ₹0 within [Vercel Hobby](https://vercel.com/docs/plans/hobby) for personal, non-commercial use. The published monthly allowances checked on 19 December 2026 include 100 GB fast data transfer, 10 GB fast origin transfer and one million CDN requests. Quotas may change. Exhaustion may interrupt availability until reset. Use the included vercel.app domain and stay on Hobby. No functions, hosted database, add-ons, custom domain purchases, model credits or environment variables are required.
+Follow the [configuration and privacy checklist](AI_FEATURES.md). Keep the server credentials local for personal testing.
 
-## Publish
+## Access and cost boundaries
 
-Use the restored checkout with Node.js 26.x, npm and Chrome. The [static export](https://nextjs.org/docs/app/guides/static-exports) is in out/. The build also generates a [Build Output API v3](https://vercel.com/docs/build-output-api/configuration) package in .vercel/output/ containing only static files, routes and response headers. Rebuilding replaces that generated package. Never upload the old checkout or .env.
+| Audience                                      | Actual access                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Development without credentials               | Demo, local model and mocked API tests                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Configured Google project in Testing          | Up to 100 named test users. Gmail grants in Testing expire after seven days. Short-lived access tokens require a new user gesture sooner. [Google audience rules](https://support.google.com/cloud/answer/15549945)                                                                                                                                                                                                                                                                         |
+| Public visitors                               | Can open a deployed URL and the demo. Gmail access still depends on the OAuth audience, consent, verification and account policies.                                                                                                                                                                                                                                                                                                                                                         |
+| Broad external launch                         | Prepare a verified domain, functioning home page, accurate privacy policy, support information, scope justification and demonstration video. Submit branding and restricted-scope verification in Google Auth Platform. Confirm domain ownership in Search Console. A custom domain could cost money if the existing domain cannot be verified. [Brand verification](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification)                       |
+| Restricted Gmail data passing through servers | Google requires a security assessment for applicable server access and annual reassessment. Independent reviews can cost money. Mail operations and search use the direct Google path. Optional Cloudflare generation sends approved excerpts through the application server to Cloudflare. Only Google can determine the applicable review and exceptions. [Restricted scopes](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification) |
 
-```sh
-npm ci
-npm run check
-npm run build
-npm test
-npx vercel@69.5.1 login
-npx vercel@69.5.1 whoami
-npx vercel@69.5.1 teams ls
-npx vercel@69.5.1 link
-```
+[Google’s Gmail quotas](https://developers.google.com/workspace/gmail/api/guides/quotas) reviewed in December 2026 list Standard Tier at no charge, 1,200,000 quota units per project per minute and 6,000 per user per project per minute. A full threads.get costs 120 units. A page of 12 can use 1,440 units before listing and other operations. Do not rapidly page through large mailboxes. On 429, wait and retry reads. Confirm uncertain deliveries in Gmail Sent before attempting another send. Gmail account sending restrictions still apply.
 
-Select the personal Hobby scope. Link the original NormalHuman project only if its identity and domains match. If absent, create a project named normalhuman under that scope. Check that no Git deployment from the old main branch will replace this build. Stop if prompted for billing or a plan upgrade. With production approval, run the following from the same directory.
+## Vercel
 
-```sh
-npx vercel@69.5.1 deploy --prebuilt --prod
-```
+The earlier guest-only release at https://normalhuman-two.vercel.app/ remains separate from these local changes. The original project uses [Node.js 26.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) and the standard Next.js preset. Retain both. The Gmail revision needs Next.js server routes. Remove any custom static output override. The old prebuilt static upload is obsolete.
 
-The [prebuilt deployment command](https://vercel.com/docs/cli/deploy) uploads the packaged assets. Check the production alias from a logged-out browser. Use the returned HTTPS origin in place of the placeholder.
+1. In Vercel → NormalHuman → Settings → Environment Variables, add the same public Google ID and support contact for the intended environments. Leave external AI disabled unless [its conditions](AI_FEATURES.md) are met. No Clerk, Aurinko, database or Google OAuth secret is used.
+2. Build with `npm run build` and the default Next.js output directory. Allow outbound build access to Hugging Face. The browser loads around 49 MiB of model/runtime assets on first semantic use. Keep hosting limits in mind.
+3. After release authorization and review, merge the tested branch into the linked production branch. Check the deployment SHA, node version and logs. Verify /, /mail/, /demo/, /privacy/ and a designated OAuth account at the registered origin. Check that no secrets appear in client requests. A deployment alone cannot grant Google verification.
+4. Roll back only to the verified guest release if needed. Never re-enable the historical connected backend without repairing its account checks.
 
-```sh
-TEST_URL=https://YOUR-PRODUCTION-DOMAIN npm test
-```
-
-Confirm that the inbox opens directly, /mail/ works, /api/initial-sync returns 404 and simulated changes stay local. Verify a second browser starts clean. If the original alias is unavailable, share the assigned production alias. Do not move a domain from another project.
-
-## Troubleshooting
-
-- **Login expired** — rerun the CLI login and complete the current device challenge. Never put access tokens in the repo.
-- **401 or sign-in screen** — verify the URL is a public production alias in the correct project. Do not weaken protection for unrelated deployments.
-- **Missing assets or CSP errors** — rebuild and deploy the entire matching output. Inline hashes are generated from that build’s HTML.
-- **Missing draft** — verify the origin, account, profile and storage warning. Reset replaces both sample accounts.
-- **Rollback** — use the last verified guest deployment only. If none exists, fix and republish the current static build. The historical backend lacks essential isolation checks.
+[Vercel Hobby](https://vercel.com/docs/plans/hobby) is for personal non-commercial use. It includes 100 GB fast data transfer and one million CDN requests monthly at review time. Server functions also consume usage. Hitting limits can interrupt service. There is no guaranteed zero-cost unrestricted launch. Check usage and plan eligibility before sharing broadly.

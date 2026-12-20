@@ -54,9 +54,11 @@ export function Modal({
         if (!v) close();
       }}
     >
-      <DialogContent className="max-h-[95dvh] w-[96vw] max-w-xl grid-cols-1 overflow-auto rounded-xl p-5">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+      <DialogContent className="max-h-[95dvh] w-[96vw] max-w-xl grid-cols-1 overflow-auto rounded-xl p-4 sm:p-5">
+        <DialogTitle className="pr-8">{title}</DialogTitle>
+        <DialogDescription className="[overflow-wrap:anywhere]">
+          {description}
+        </DialogDescription>
         {children}
       </DialogContent>
     </Dialog>

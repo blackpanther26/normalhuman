@@ -1,13 +1,16 @@
-"use client";
-import dynamic from "next/dynamic";
-const Mail = dynamic(() => import("./mail"), {
-  ssr: false,
-  loading: () => (
-    <p className="grid h-dvh place-content-center" role="status">
-      Opening guest mail…
-    </p>
-  ),
-});
-export default function MailDashboard() {
-  return <Mail />;
+import { connection } from "next/server";
+import Connect from "../gmail/connect";
+import { cloudflare } from "../api/write/config";
+export default async function Home() {
+  await connection();
+  return (
+    <Connect
+      clientId={
+        process.env.GOOGLE_CLIENT_ID ||
+        process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+        ""
+      }
+      aiEnabled={!!cloudflare()}
+    />
+  );
 }

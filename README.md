@@ -1,37 +1,32 @@
 # NormalHuman
 
-[Open NormalHuman](https://normalhuman-two.vercel.app/) · Vercel Hobby · Guest mode
+A Gmail client with browser-local search. Google sign-in, inbox and thread reads, refresh, and semantic search passed a read-only test with a real account on localhost. Gmail writes and delivery have only been tested with mocks. The public site still runs the guest release.
 
-Explore a simulated inbox without signing in. Both `/` and `/mail/` open the same guest workspace. Switch between Alex and Field Studio using the account menu. **Simulate send only adds a message in this browser.** Use sample text, especially on shared devices.
+- **/ and /mail/** connect to Gmail through Google Identity Services. Opening an unread conversation marks it read in Gmail. Use Mark unread to undo. Read threads, change labels, archive, mark read, compose, reply, forward, download attachments and manage Gmail drafts. Confirming Send via Gmail is a real delivery request. Drafts require an explicit save.
+- **Reading** shows formatted mail and embedded images. Choose **Show images** for one message or **Show images for this session** to load external images in messages you open until reload or sign-out. **Original colors** restores the sender’s styling in dark mode. **Plain text** switches views. External image requests may reveal an open to the sender.
+- **/demo/** is a separate synthetic mailbox with simulated sending. It has no Gmail connection.
+- **Search** uses local Orama text retrieval or optional 384-dimensional MiniLM embeddings. Choose Gmail for server-side Gmail queries.
+- **Generation** uses [Cloudflare Workers AI](docs/AI_FEATURES.md) after you review and approve each request. Summaries, inbox questions, drafts, replies and autocomplete have labeled local fallbacks. The sample mailbox uses only local rules.
+- **Privacy** — The active Gmail grant survives same-tab reloads until expiry using encrypted session storage. The Gmail index is an unencrypted, account-specific IndexedDB cache. Sign out before leaving a shared device. See /privacy/.
 
-- Read threaded conversations, filter unread, search within a folder or use All mail. Combine words with `is:starred` and `is:unread`.
-- Star, label, archive to Done, mute, snooze for an hour, trash and restore.
-- Save rich-text drafts, reply, add Cc recipients and review writing suggestions. Ask your inbox links to matching sources. An available on-device model is optional. Local rules work without a model.
-- Switch themes and resize desktop panes. On mobile, open Folders for navigation. Ctrl/⌘ K opens commands. G then I, D or S changes folders. Ctrl/⌘ J requests autocomplete in the editor.
-- Reset guest replaces both synthetic mailboxes in this browser. The theme is stored separately.
+## Run locally
 
-## Local setup
-
-Use Node.js 26.x with npm and a modern browser. No .env, database, provider API keys or paid services are needed.
+Use Node.js 26.x, npm and a recent Chrome browser. Follow [Google setup](docs/DEPLOYMENT.md) to enable live sign-in. The public client ID is the only required Gmail setting.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Stop dev before building. For the production package and browser tests, run the following from the repository root.
+Open http://localhost:3000. Without a client ID, the home page shows setup guidance and links to the demo. First build downloads pinned model assets from Hugging Face and verifies their hashes. Stop the development server before building.
 
 ```sh
-npm run check
 npm run build
+npm run check
 npm test
 npm start
 ```
 
-Tests use installed Google Chrome by default. Alternatively run `npx playwright install chromium` and `PW_BROWSER=chromium npm test`. The production preview binds to http://127.0.0.1:3000. Browser data is separate for each origin.
+Playwright starts the production server on port 3287 with a mock client ID. Tests intercept Google authorization, Gmail and AI calls. They need no mailbox or API key. They never deliver mail. If Chrome is unavailable, run `npx playwright install chromium` and `PW_BROWSER=chromium npm test`.
 
-## Stack and public deployment
-
-Next.js 16 App Router, React 19, strict TypeScript, Tailwind, Radix, Tiptap, Zod and localStorage. The export runs entirely in the browser. Follow the [Vercel Hobby steps](docs/DEPLOYMENT.md) to publish the static package and verify an anonymous session. The former connected client remains available in Git at 6fc60b3. Its credentials do not enable live mail in this build.
-
-[Audit](docs/AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) · [Code guide](docs/CODEBASE_GUIDE.md) · [AI features](docs/AI_FEATURES.md) · [Interview prep](docs/INTERVIEW_PREP.md)
+[Audit](docs/AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) · [Code guide](docs/CODEBASE_GUIDE.md) · [AI features](docs/AI_FEATURES.md) · [Deployment and quotas](docs/DEPLOYMENT.md) · [Interview prep](docs/INTERVIEW_PREP.md)

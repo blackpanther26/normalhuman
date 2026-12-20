@@ -1,23 +1,13 @@
-# Interview preparation
+# Interview notes
 
-## Short explanation
+**What is the product?** A Gmail client with direct mailbox operations and browser-local semantic retrieval. An isolated demo lets visitors explore without granting Google access.
 
-NormalHuman started as a connected email client. I restored its core workflows as a public-ready guest experience that uses synthetic conversations and browser storage. It demonstrates how to keep mail search, writing and organization useful without collecting visitors’ inboxes or requiring provider subscriptions.
+**Why drop the connected database?** Gmail owns delivery, drafts and labels. Rebuilding search from a bounded IndexedDB cache avoids maintaining a second mailbox. The tradeoffs are device-local search coverage, possible storage eviction and no offline delivery.
 
-## Walkthrough
+**How is authentication handled?** Google Identity Services supplies a short-lived authorization token. The app encrypts the grant for reload in the current tab, verifies the Gmail profile on restore and requests reconnection after expiry. A mailbox profile identifies the account. The Workers AI route independently verifies a Google ID token against the active address and an allowlist. Neither token belongs in localStorage.
 
-Open a launch conversation and summarize it. Ask when the walkthrough is, follow the source, draft a reply and reload. Resume the draft and simulate sending it. Confirm that Sent and Inbox reference the same conversation. Switch accounts, then reset the guest workspace.
+**How does search work?** Orama indexes one document per thread. MiniLM provides 384-dimensional normalized vectors in a worker. A second word index stays usable without embeddings. Illustrate semantic recall using “canine immunization clinic” against a message about a puppy receiving a rabies vaccination.
 
-## Questions to expect
+**What can fail?** Gmail quotas, revoked access, stale history, unavailable model files, browser storage limits and uncertain delivery all have distinct recovery paths. A lost send response requires checking Sent before retrying.
 
-**Why retain Next.js for a static app?** The existing routes, React components, styling, rich editor and build pipeline remain useful. Static export removes runtime secrets and server maintenance from the public demo.
-
-**Why remove the backend from the guest build?** Several historical reads lacked account scoping, and public sync and webhook requests trusted unverified inputs. A static boundary makes it impossible for a guest action to reach those handlers.
-
-**How does search scale?** Current filtering scans the active account and matches every query term. That is appropriate for a small synthetic dataset. Thousands of messages would justify indexed storage, incremental indexing and pagination.
-
-**What happens without AI?** The user sees labeled extracts and rule-based suggestions. Retrieval, simulated sending and persistence do not depend on inference. Browser support and model quality vary.
-
-**What does isolation mean?** Different profiles and origins have independent storage. A shared profile exposes the same local workspace. React state writes can conflict across tabs. There is no authentication or encrypted storage.
-
-**What would live mail require?** A separate authenticated surface, verified OAuth callbacks and webhooks, server-side ownership checks on every operation, protected credentials, reliable cursor commits, consent for inference and provider-specific delivery tests. Those capabilities are outside the guest distribution.
+**What has been proven?** Automated tests use synthetic Gmail responses and real MiniLM inference. A separate read-only check with a real Gmail account verified sign-in, inbox and thread retrieval, refresh of an unchanged inbox, and semantic and hybrid search on localhost. Cloudflare generated responses for all five actions with synthetic text. The complete Google-to-AI flow uses mocks in automated tests. Live mail changes and delivery remain unverified. Unrestricted Google access requires separate review.

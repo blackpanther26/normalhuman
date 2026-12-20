@@ -4,7 +4,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Button } from "@/components/ui/button";
 import { Send, Sparkles } from "lucide-react";
 import { contacts, send, type Draft, type Thread } from "@/lib/mail";
-import { assist, context, template, type Result } from "@/lib/assist";
+import { demoResult, template, type Result } from "@/lib/assist";
 import { Modal, clean } from "./common";
 import TipTapMenuBar from "./editor-menubar";
 export default function EmailEditor({
@@ -21,7 +21,7 @@ export default function EmailEditor({
   const d = t.draft!;
   const [purpose, setPurpose] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+
   const [suggestion, setSuggestion] = useState<Result>();
   function edit(patch: Partial<Draft>, subject = t.subject) {
     setError("");
@@ -34,12 +34,10 @@ export default function EmailEditor({
       ? clean(d.html)
       : {
           type: "doc",
-          content: d.text
-            .split("\n")
-            .map((text) => ({
-              type: "paragraph",
-              content: text ? [{ type: "text", text }] : [],
-            })),
+          content: d.text.split("\n").map((text) => ({
+            type: "paragraph",
+            content: text ? [{ type: "text", text }] : [],
+          })),
         },
     editorProps: {
       attributes: {
@@ -54,25 +52,8 @@ export default function EmailEditor({
         text: editor.getText({ blockSeparator: "\n" }),
       }),
   });
-  async function suggest(complete: boolean) {
-    if (busy) return;
-    setBusy(true);
-    setSuggestion(
-      await assist(
-        complete
-          ? "Continue the unfinished draft. Only return new words."
-          : "Write a concise professional email body with greeting and closing. Follow the writer's request.",
-        context(t) +
-          "\nRecipient " +
-          d.to +
-          "\nRequest " +
-          purpose +
-          "\nDraft " +
-          d.text,
-        template(t, purpose, complete),
-      ),
-    );
-    setBusy(false);
+  function suggest(complete: boolean) {
+    setSuggestion(demoResult(template(t, purpose, complete)));
   }
   function deliver() {
     const addresses = [
@@ -117,27 +98,31 @@ export default function EmailEditor({
             </option>
           ))}
         </datalist>
-        <div className="divide-y rounded-lg border">
-          {(["to", "cc", "subject"] as const).map((field) => (
-            <label className="flex items-center gap-3 px-3" key={field}>
-              <span className="w-14 text-muted-foreground">
-                {{ to: "To", cc: "Cc", subject: "Subject" }[field]}
-              </span>
-              <input
-                className="min-w-0 flex-1 py-2"
-                list={field === "subject" ? undefined : "contacts"}
-                readOnly={field === "subject" && !!t.messages.length}
-                value={field === "subject" ? t.subject : d[field]}
-                onChange={(e) =>
-                  field === "subject"
-                    ? edit({}, e.target.value)
-                    : edit({ [field]: e.target.value })
-                }
-              />
-            </label>
-          ))}
-          {editor && <TipTapMenuBar editor={editor} />}
-          <EditorContent editor={editor} className="prose-mail" />
+        <div className="space-y-4">
+          <div className="compose-addresses">
+            {(["to", "cc", "subject"] as const).map((field) => (
+              <label key={field}>
+                <span className="w-14 text-muted-foreground">
+                  {{ to: "To", cc: "Cc", subject: "Subject" }[field]}
+                </span>
+                <input
+                  className="min-w-0 flex-1 rounded-md px-3 py-2"
+                  list={field === "subject" ? undefined : "contacts"}
+                  readOnly={field === "subject" && !!t.messages.length}
+                  value={field === "subject" ? t.subject : d[field]}
+                  onChange={(e) =>
+                    field === "subject"
+                      ? edit({}, e.target.value)
+                      : edit({ [field]: e.target.value })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+          <div className="compose-body">
+            {editor && <TipTapMenuBar editor={editor} />}
+            <EditorContent editor={editor} className="prose-mail" />
+          </div>
         </div>
         <div className="my-4 space-y-2">
           <input
@@ -151,7 +136,7 @@ export default function EmailEditor({
             <Button
               variant="outline"
               size="sm"
-              disabled={busy}
+
               onClick={() => suggest(false)}
             >
               <Sparkles />
@@ -161,37 +146,33 @@ export default function EmailEditor({
               variant="outline"
               size="sm"
               title="Ctrl or Cmd + J"
-              disabled={busy}
+
               onClick={() => suggest(true)}
             >
               Autocomplete
             </Button>
           </div>
-          {busy ? (
-            <p role="status">Preparing suggestion…</p>
-          ) : (
-            suggestion && (
-              <div className="answer">
-                <strong>{suggestion.source}</strong>
-                <p>{suggestion.text}</p>
-                <Button
-                  size="sm"
-                  disabled={!editor}
-                  onClick={() => {
-                    if (!editor) return;
-                    const lines = suggestion.text.split("\n");
-                    const nodes = lines.flatMap((text, i) => [
-                      ...(i ? [{ type: "hardBreak" }] : []),
-                      ...(text ? [{ type: "text", text }] : []),
-                    ]);
-                    editor.chain().focus("end").insertContent(nodes).run();
-                    setSuggestion(undefined);
-                  }}
-                >
-                  Insert at end
-                </Button>
-              </div>
-            )
+          {suggestion && (
+            <div className="answer">
+              <strong>{suggestion.source}</strong>
+              <p>{suggestion.text}</p>
+              <Button
+                size="sm"
+                disabled={!editor}
+                onClick={() => {
+                  if (!editor) return;
+                  const lines = suggestion.text.split("\n");
+                  const nodes = lines.flatMap((text, i) => [
+                    ...(i ? [{ type: "hardBreak" }] : []),
+                    ...(text ? [{ type: "text", text }] : []),
+                  ]);
+                  editor.chain().focus("end").insertContent(nodes).run();
+                  setSuggestion(undefined);
+                }}
+              >
+                Insert at end
+              </Button>
+            </div>
           )}
         </div>
         {error && (
