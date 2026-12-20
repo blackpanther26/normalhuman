@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { IconButton } from "@/app/mail/common";
 import { Button } from "@/components/ui/button";
+import NewLabel from "./new-label";
 import ThemeToggle from "@/components/theme-toggle";
 import type { Mailbox } from "../mailbox/use-mailbox";
 
@@ -78,14 +79,7 @@ export default function Folders({
             </span>
           </button>
         ))}
-        <button
-          onClick={() => {
-            const name = prompt("New Gmail label")?.trim();
-            if (name) createLabel(name);
-          }}
-        >
-          + Create label
-        </button>
+        <NewLabel createLabel={createLabel} labels={labels} />
       </nav>
       <div className="sidefoot">
         <p title={email} className="truncate px-3 font-medium">

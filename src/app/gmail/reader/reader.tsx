@@ -84,7 +84,7 @@ export default function Reader({
               ))}
             </article>
           ))}
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-2 [&>button]:h-10 [&>button]:rounded-lg">
             {current.draftId ? (
               <>
                 <Button onClick={() => prepare("draft")}>Edit draft</Button>

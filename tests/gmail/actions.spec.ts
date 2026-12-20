@@ -109,6 +109,7 @@ test("creating a label trims its name, reports failure and permits retry", async
   page,
 }) => {
   await fixture(page);
+  await expect(page.getByRole("button", { name: "Project" })).toBeVisible();
   const attempts: string[] = [];
   await page.route("**/users/me/labels", (route) => {
     const request = route.request();
@@ -120,16 +121,23 @@ test("creating a label trims its name, reports failure and permits retry", async
       ? route.fulfill({ status: 403, json: {} })
       : route.fulfill({ json: label });
   });
-  page.once("dialog", (d) => d.accept("   "));
-  await click(page, "+ Create label");
+  await click(page, "Create label");
+  const dialog = page.getByRole("dialog", { name: "New Gmail label" });
+  const input = dialog.getByLabel("Label name");
+  const submit = dialog.getByRole("button", { name: "Create label" });
+  await expect(input).toBeFocused();
+  await input.fill("   ");
+  await expect(submit).toBeDisabled();
+  await input.fill(" Project ");
+  await expect(dialog.getByRole("alert")).toContainText("already exists");
+  await expect(submit).toBeDisabled();
   expect(attempts).toHaveLength(0);
-  page.once("dialog", (d) => d.accept("  Receipts  "));
-  await click(page, "+ Create label");
-  await expect(page.locator(".gmail").getByRole("alert")).toContainText(
-    "Access denied",
-  );
-  page.once("dialog", (d) => d.accept("Receipts"));
-  await click(page, "+ Create label");
+  await input.fill("  Receipts  ");
+  await input.press("Enter");
+  await expect(dialog.getByRole("alert")).toContainText("Access denied");
+  await expect(input).toHaveValue("  Receipts  ");
+  await submit.click();
+  await expect(dialog).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Receipts", exact: true }),
   ).toBeVisible();

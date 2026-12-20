@@ -1,3 +1,4 @@
+import { Select } from "@/components/ui/select";
 import {
   ChevronLeft,
   Archive,
@@ -5,6 +6,7 @@ import {
   MailOpen,
   Mail,
   Star,
+  Sparkles,
 } from "lucide-react";
 import { IconButton } from "@/app/mail/common";
 import type { Mailbox } from "../mailbox/use-mailbox";
@@ -49,8 +51,7 @@ export default function ThreadToolbar({
           >
             <Star className={starred ? "fill-amber-400" : ""} />
           </IconButton>
-          <select
-            className="min-w-0 flex-1"
+          <Select
             aria-label="Manage labels"
             value=""
             onChange={(e) =>
@@ -66,12 +67,15 @@ export default function ThreadToolbar({
                 {l.name}
               </option>
             ))}
-          </select>
+          </Select>
           <button
-            className="accent rounded-md px-2 py-2 font-medium"
+            className="accent hover:bg-muted ml-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg px-2 font-medium"
+            aria-label="Summarize"
+            title="Summarize"
             onClick={summarize}
           >
-            Summarize
+            <Sparkles aria-hidden />
+            <span className="max-[390px]:hidden">Summarize</span>
           </button>
         </>
       )}

@@ -9,7 +9,7 @@ export function shell(remote: boolean) {
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data: ${remote ? "https:" : ""}; form-action 'none'; base-uri 'none'">
     <meta name="referrer" content="no-referrer">
     <style>html{color-scheme:light;background:white;color:#202124;font:15px/1.5 Arial,sans-serif}
-    body{display:flow-root;margin:0;padding:10px;box-sizing:border-box;overflow-wrap:anywhere}
+    html:root > body{display:flow-root;margin:0!important;padding:clamp(12px,2.5vw,18px)!important;box-sizing:border-box;overflow-wrap:anywhere}
     img,table,td,div,pre{max-width:100%!important;box-sizing:border-box}img{object-fit:contain}
     pre{white-space:pre-wrap}a{overflow-wrap:anywhere}</style></head><body></body></html>`;
 }

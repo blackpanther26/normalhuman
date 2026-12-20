@@ -1,3 +1,5 @@
+import { Search, X } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { indexLimit, type Mode, type Filter } from "@/lib/gmail/index";
 import type { Mailbox } from "../mailbox/use-mailbox";
@@ -11,23 +13,35 @@ export default function SearchControls({
   return (
     <>
       <form
-        className="space-y-2 px-4 pb-3"
+        className="mail-search"
         onSubmit={(e) => {
           e.preventDefault();
           find();
         }}
       >
-        <input
-          className="field"
-          placeholder={
-            mode === "gmail" ? "Search Gmail…" : "Search indexed mail…"
-          }
-          aria-label="Search mail"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-        />
+        <div className="search-box">
+          <Search aria-hidden />
+          <input
+            placeholder={
+              mode === "gmail" ? "Search Gmail…" : "Search indexed mail…"
+            }
+            aria-label="Search mail"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+          />
+          {active && (
+            <button
+              aria-label="Clear"
+              title="Clear search"
+              type="button"
+              onClick={clear}
+            >
+              <X aria-hidden />
+            </button>
+          )}
+        </div>
         <div className="search-options">
-          <select
+          <Select
             aria-label="Search mode"
             value={mode}
             onChange={(e) => setMode(e.target.value as Mode | "gmail")}
@@ -36,8 +50,8 @@ export default function SearchControls({
             <option value="vector">Semantic</option>
             <option value="hybrid">Hybrid</option>
             <option value="gmail">Gmail</option>
-          </select>
-          <select
+          </Select>
+          <Select
             aria-label="Filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value as Filter)}
@@ -45,15 +59,10 @@ export default function SearchControls({
             <option value="all">All</option>
             <option value="unread">Unread</option>
             <option value="star">Starred</option>
-          </select>
-          <Button className="search-submit" size="sm" type="submit">
+          </Select>
+          <Button className="primary search-submit" size="sm" type="submit">
             Search
           </Button>
-          {active && (
-            <button className="accent" type="button" onClick={clear}>
-              Clear
-            </button>
-          )}
         </div>
       </form>
       <div className="index" aria-live="polite">

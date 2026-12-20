@@ -56,10 +56,6 @@ html.dark {
   color: hsl(var(--muted-foreground));
   opacity: 1;
 }
-.dark .gmail select {
-  color: hsl(var(--foreground));
-  background-color: var(--paper);
-}
 .dark .row.chosen .text-muted-foreground {
   color: #dfd7f6;
   opacity: 1;

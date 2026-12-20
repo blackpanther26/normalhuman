@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
+import { FileText, ImageIcon, Palette } from "lucide-react";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Mail } from "@/lib/gmail/types";
 import { shell, maxPartBytes, useMessageFrame } from "./use-message-frame";
@@ -46,28 +47,36 @@ function Formatted({
     return <Text mail={mail} />;
   return (
     <div className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <button className="underline" onClick={() => setPlain(!plain)}>
-          {plain ? "Show formatted email" : "Plain text"}
-        </button>
-        {!plain && resolvedTheme === "dark" && (
-          <button className="underline" onClick={() => setOriginal(!original)}>
-            {original ? "Dark email" : "Original colors"}
+      <div
+        className="message-options"
+        role="group"
+        aria-label="Message display"
+      >
+        <div className="message-view">
+          <button onClick={() => setPlain(!plain)}>
+            <FileText aria-hidden />
+            {plain ? "Show formatted email" : "Plain text"}
           </button>
-        )}
+          {!plain && resolvedTheme === "dark" && (
+            <button onClick={() => setOriginal(!original)}>
+              <Palette aria-hidden />
+              {original ? "Dark email" : "Original colors"}
+            </button>
+          )}
+        </div>
         {!plain && hasRemote && !remote && (
           <button
-            className="accent font-semibold"
+            className="show-images"
             onClick={() => {
               setFailed(false);
               setOnce(true);
             }}
           >
-            Show images
+            <ImageIcon aria-hidden /> Show images
           </button>
         )}
         {!plain && hasRemote && (
-          <label className="flex cursor-pointer items-center gap-1.5">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               checked={showImages}
@@ -86,7 +95,7 @@ function Formatted({
           </span>
         )}
         {!plain && failed && (
-          <span>
+          <span className="basis-full" role="status">
             Some images are unavailable.{" "}
             <button
               className="accent underline"
@@ -108,7 +117,7 @@ function Formatted({
           title="Formatted email"
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="no-referrer"
-          className="block w-full rounded-md border bg-background"
+          className="block w-full rounded-xl border bg-background"
           srcDoc={shell(remote)}
           ref={ref}
           onLoad={() => markReady((v) => v + 1)}
