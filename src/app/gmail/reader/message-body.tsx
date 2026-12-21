@@ -126,7 +126,7 @@ export function Formatted({
           title="Formatted email"
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="no-referrer"
-          className="block w-full rounded-xl border bg-background"
+          className="invisible block w-full rounded-xl border bg-background"
           srcDoc={shell(remote, !api)}
           ref={ref}
           onLoad={() => markReady((v) => v + 1)}

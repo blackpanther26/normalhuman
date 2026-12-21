@@ -3,6 +3,54 @@ import { fixture, click } from "./gmail/fixture";
 
 test.use({ viewport: { width: 1470, height: 923 }, colorScheme: "dark" });
 
+for (const mode of ["guest", "Gmail"]) {
+  test(`${mode} never exposes a white email frame before dark content`, async ({
+    page,
+  }) => {
+    if (mode === "guest") await page.goto("/demo/");
+    else await fixture(page, "inline");
+
+    const firstPaints = await page.evaluateHandle(() => {
+      const backgrounds: string[] = [];
+      document.addEventListener(
+        "load",
+        ({ target }) => {
+          if (
+            !(target instanceof HTMLIFrameElement) ||
+            target.title !== "Formatted email"
+          )
+            return;
+          const sample = () => {
+            if (!target.isConnected) return;
+            if (getComputedStyle(target).visibility === "hidden") {
+              requestAnimationFrame(sample);
+              return;
+            }
+            const root = target.contentDocument!.documentElement;
+            backgrounds.push(getComputedStyle(root).backgroundColor);
+          };
+          sample();
+        },
+        true,
+      );
+      return backgrounds;
+    });
+    await page.locator(".list .row").first().click();
+    const frames = page.locator('iframe[title="Formatted email"]');
+    await expect(frames.first()).toBeVisible();
+    const dark = "rgb(27, 28, 36)";
+    const messages = await frames.all();
+    for (const frame of messages)
+      await expect(frame.contentFrame().locator("html")).toHaveCSS(
+        "background-color",
+        dark,
+      );
+    await expect
+      .poll(() => firstPaints.jsonValue())
+      .toEqual(messages.map(() => dark));
+  });
+}
+
 async function measure(page: Page) {
   await expect(page.locator(".index")).toContainText("Keyword search ready");
   await expect(page.locator(".message-options").first()).toBeVisible();

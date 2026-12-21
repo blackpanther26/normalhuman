@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Gmail } from "@/lib/gmail/api";
 import type { FilePart } from "@/lib/gmail/types";
 import { pool } from "@/lib/gmail/pool";
@@ -33,7 +33,7 @@ export function useMessageFrame(
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const frame = ref.current;
     const doc = frame?.contentDocument;
     if (
@@ -125,14 +125,16 @@ export function useMessageFrame(
       loadNext();
     });
     size();
+    frame.style.visibility = "visible";
     return () => {
       active = false;
+      frame.style.removeProperty("visibility");
       observer.disconnect();
       style.remove();
     };
   }, [ready, prepared, api, plain, remote, retry]);
   // Change colors in place so switching themes never requests tracking images again.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const doc = ref.current?.contentDocument;
     if (!ready || !doc?.head || !dark || plain) return;
     const style = doc.createElement("style");
