@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { ChevronLeft, Menu, PenLine } from "lucide-react";
+import { ChevronLeft, Menu, PenLine, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "./common";
 
@@ -33,12 +32,14 @@ export function ListHeader({
   menu,
   compose,
   title,
-  children,
+  refresh,
+  refreshTitle = "Refresh Gmail",
 }: {
   menu: () => void;
   compose: () => void;
   title: string;
-  children: ReactNode;
+  refresh: () => void;
+  refreshTitle?: string;
 }) {
   return (
     <header className="bar">
@@ -53,7 +54,9 @@ export function ListHeader({
       >
         {title}
       </h1>
-      {children}
+      <IconButton title={refreshTitle} action={refresh}>
+        <RefreshCw />
+      </IconButton>
       <span className="mobile">
         <IconButton title="Compose" action={compose}>
           <PenLine />

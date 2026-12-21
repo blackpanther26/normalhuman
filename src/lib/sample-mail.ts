@@ -139,3 +139,33 @@ export function seed(now: number): Workspace {
   });
   return { threads, account: accounts[0] };
 }
+
+export function olderMail(account: Account, now: number): Thread[] {
+  const archive = [
+    [
+      "leo@example.com",
+      "Workshop recording",
+      "The recording of the accessibility workshop is ready. I added captions and timestamps for each exercise.",
+    ],
+    [
+      "ravi@example.net",
+      "Volunteer orientation",
+      "Orientation starts at 9 AM on Friday. Please bring your badge to the community center.",
+    ],
+  ] as const;
+  return archive.map(([from, subject, text], i) => ({
+    ...blank(account, account + "-archive-" + i),
+    subject,
+    box: "Done",
+    messages: [
+      {
+        from,
+        to: account,
+        cc: "",
+        text,
+        html: "",
+        at: now - (14 + i) * 86400000,
+      },
+    ],
+  }));
+}

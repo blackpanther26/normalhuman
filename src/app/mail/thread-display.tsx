@@ -1,19 +1,26 @@
 import { useState } from "react";
 import { Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ThreadToolbar from "../gmail/reader/thread-toolbar";
+import MessageArticle from "./message-article";
+import SampleMessage from "./sample-message";
 import ThreadActions from "./thread-actions";
-import { clean, date, time } from "./common";
+import { date, time } from "./common";
 import { type Thread, name, forward } from "@/lib/mail";
 import { demoResult, highlights, type Result } from "@/lib/assist";
 export default function ThreadDisplay({
   t,
   labels,
+  showImages,
+  setShowImages,
   update,
   back,
   edit,
 }: {
   t?: Thread;
   labels: string[];
+  showImages: boolean;
+  setShowImages: (value: boolean) => void;
   update: (t: Thread) => void;
   back: () => void;
   edit: (t: Thread) => void;
@@ -33,11 +40,42 @@ export default function ThreadDisplay({
   const trashed = t.box === "Trash";
   return (
     <section className="panel reader" aria-label="Conversation">
-      <ThreadActions
-        t={t}
-        update={update}
+      <ThreadToolbar
+        guest
         back={back}
-        labels={labels}
+        current={
+          trashed || !t.messages.length
+            ? undefined
+            : {
+                labels: [
+                  ...(t.box === "Inbox" ? ["INBOX"] : []),
+                  ...(t.star ? ["STARRED"] : []),
+                  ...(t.unread ? ["UNREAD"] : []),
+                  ...t.labels.map((label) => "#" + label),
+                ],
+              }
+        }
+        labels={labels.map((name) => ({ id: "#" + name, name }))}
+        modify={(id, on) => {
+          if (id === "INBOX")
+            update({
+              ...t,
+              box: on ? "Inbox" : "Done",
+              wake: undefined,
+              muted: false,
+            });
+          else if (id === "STARRED") update({ ...t, star: on });
+          else if (id === "UNREAD") update({ ...t, unread: on });
+          else {
+            const name = id.slice(1);
+            update({
+              ...t,
+              labels: on
+                ? [...t.labels, name]
+                : t.labels.filter((label) => label !== name),
+            });
+          }
+        }}
         showing={!!summary}
         summarize={() =>
           setSummary(summary ? undefined : demoResult(highlights(t)))
@@ -47,19 +85,12 @@ export default function ThreadDisplay({
         <h2 className="mb-4 text-2xl font-semibold">
           {t.subject || "(No subject)"}
         </h2>
-        <div className="my-4 flex flex-wrap items-center gap-2">
-          {t.labels.map((l) => (
-            <span className="chip" key={l}>
-              {l}
-            </span>
-          ))}
-          {t.muted && <span className="chip">Muted</span>}
-          {t.wake && (
-            <small>
-              Until {date(t.wake)} {time(t.wake)}
-            </small>
-          )}
-        </div>
+        {t.muted && <span className="chip">Muted</span>}
+        {t.wake && (
+          <small>
+            Until {date(t.wake)} {time(t.wake)}
+          </small>
+        )}
         {summary && (
           <div className="answer">
             <strong>{summary.source}</strong>
@@ -67,27 +98,25 @@ export default function ThreadDisplay({
           </div>
         )}
         {t.messages.map((m, i) => (
-          <article key={i} className="space-y-3 border-t py-5">
-            <strong>
-              {name(m.from) === m.from
+          <MessageArticle
+            key={i}
+            from={
+              name(m.from) === m.from
                 ? m.from
-                : name(m.from) + " <" + m.from + ">"}
-            </strong>
-            <small className="block text-muted-foreground">
-              To {m.to} {m.cc && " · Cc " + m.cc} {m.bcc && " · Bcc " + m.bcc} ·{" "}
-              {date(m.at)} {time(m.at)}
-            </small>
-            {m.html ? (
-              <div
-                className="prose-mail mt-4"
-                dangerouslySetInnerHTML={{ __html: clean(m.html) }}
-              />
-            ) : (
-              <p className="mt-4 whitespace-pre-wrap leading-relaxed">
-                {m.text}
-              </p>
-            )}
-          </article>
+                : name(m.from) + " <" + m.from + ">"
+            }
+            to={m.to}
+            cc={m.cc}
+            bcc={m.bcc}
+            at={m.at}
+          >
+            <SampleMessage
+              message={m}
+              subject={t.subject}
+              showImages={showImages}
+              setShowImages={setShowImages}
+            />
+          </MessageArticle>
         ))}
         {t.draft && (
           <div className="answer">
@@ -95,7 +124,20 @@ export default function ThreadDisplay({
             <p>{t.draft.text}</p>
           </div>
         )}
-        {!trashed && (
+        {trashed ? (
+          <Button
+            variant="outline"
+            onClick={() =>
+              update({
+                ...t,
+                box: t.messages.length ? "Inbox" : "Sent",
+                muted: false,
+              })
+            }
+          >
+            Restore
+          </Button>
+        ) : (
           <div className="flex flex-wrap items-center gap-3 pt-2 [&>button]:h-10 [&>button]:rounded-lg">
             <Button className="primary" onClick={() => edit(t)}>
               {t.draft ? "Edit draft" : "Reply"}
@@ -105,6 +147,7 @@ export default function ThreadDisplay({
                 Forward
               </Button>
             )}
+            <ThreadActions t={t} update={update} />
           </div>
         )}
       </div>

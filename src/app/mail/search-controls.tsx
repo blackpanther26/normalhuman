@@ -20,11 +20,11 @@ type Props = {
     ReturnType<typeof useSearchWorker>,
     "info" | "problem" | "embed"
   > & {
-    older?: string;
+    older?: string | boolean;
     loading?: boolean;
     more?: () => void;
   };
-  guestAsk?: () => void;
+  guest?: boolean;
 };
 
 export default function SearchControls({
@@ -32,7 +32,7 @@ export default function SearchControls({
   find,
   clear,
   index,
-  guestAsk,
+  guest,
 }: Props) {
   const { term, setTerm, mode, setMode, filter, setFilter, active } = search;
   return (
@@ -48,11 +48,7 @@ export default function SearchControls({
           <Search aria-hidden />
           <input
             placeholder={
-              guestAsk
-                ? "Search sample mail…"
-                : mode === "gmail"
-                  ? "Search Gmail…"
-                  : "Search indexed mail…"
+              mode === "gmail" ? "Search Gmail…" : "Search indexed mail…"
             }
             aria-label="Search mail"
             value={term}
@@ -78,7 +74,7 @@ export default function SearchControls({
             <option value="keyword">Keyword</option>
             <option value="vector">Semantic</option>
             <option value="hybrid">Hybrid</option>
-            {!guestAsk && <option value="gmail">Gmail</option>}
+            {!guest && <option value="gmail">Gmail</option>}
           </Select>
           <Select
             aria-label="Filter"
@@ -113,7 +109,6 @@ export default function SearchControls({
                   : "Enable semantic search"}
             </button>
           )}
-          {guestAsk && <button onClick={guestAsk}>Ask your inbox</button>}
           {index.info && index.older && index.info.count < indexLimit && (
             <button disabled={index.loading} onClick={index.more}>
               {index.loading ? "Loading…" : "Index older mail"}

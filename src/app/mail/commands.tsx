@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
-import { folders } from "./sidebar";
+import { guestFolders } from "./sidebar";
 import { Modal } from "@/components/ui/dialog";
 type Actions = {
   go: (f: string) => void;
   compose: () => void;
   ask: () => void;
+  reset: () => void;
   close: () => void;
 };
 export function useShortcuts(
@@ -45,22 +46,23 @@ export function useShortcuts(
     return () => window.removeEventListener("keydown", keydown);
   }, [dialogOpen, commands, go]);
 }
-export function Commands({ go, compose, ask, close }: Actions) {
+export function Commands({ go, compose, ask, reset, close }: Actions) {
   const [command, setCommand] = useState("");
   const { setTheme } = useTheme();
   const actions: [string, () => void][] = [
-    ...Object.keys(folders).map((f): [string, () => void] => [f, () => go(f)]),
+    ...guestFolders.map((f): [string, () => void] => [f, () => go(f)]),
     ["Compose", compose],
     ["Ask your inbox", ask],
     ["Dark theme", () => setTheme("dark")],
     ["Light theme", () => setTheme("light")],
+    ["Reset guest", reset],
   ];
   const filtered = actions.filter(([s]) =>
     s.toLowerCase().includes(command.toLowerCase()),
   );
   return (
     <Modal
-      title="Commands"
+      title="Guest tools"
       close={close}
       description="Ctrl / ⌘ K opens commands. Press G then I, D or S for Inbox, Drafts or Sent."
     >

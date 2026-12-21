@@ -1,7 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
-import { IconButton } from "@/app/mail/common";
-import { maxPrompt } from "@/lib/generation";
+import type { ReactNode } from "react";
+import AskResults from "@/app/mail/ask-results";
 import { folders } from "./folders";
 import ConversationList from "./conversation-list";
 import SearchControls from "@/app/mail/search-controls";
@@ -21,7 +19,6 @@ export default function ListPanel({
   summary: ReactNode;
 }) {
   const { index, folder, labels, current, go, refresh, setView } = mailbox;
-  const [question, ask] = useState("");
   const title =
     folders.find((f) => f[0] === folder)?.[1] ||
     labels.find((l) => l.id === folder)?.name ||
@@ -32,11 +29,8 @@ export default function ListPanel({
         title={index.hits ? "Local results" : title}
         menu={() => setView("menu")}
         compose={compose}
-      >
-        <IconButton title="Refresh Gmail" action={refresh}>
-          <RefreshCw />
-        </IconButton>
-      </ListHeader>
+        refresh={refresh}
+      />
 
       <SearchControls
         search={mailbox.search}
@@ -45,26 +39,9 @@ export default function ListPanel({
         clear={() => go(folder)}
       />
       <div className="message-list">
-        {index.hits && index.hits.length > 0 && (
-          <div className="px-4 pt-1">
-            <input
-              className="field"
-              placeholder="Ask about these results"
-              maxLength={maxPrompt}
-              value={question}
-              onChange={(e) => ask(e.target.value)}
-            />
-            <button
-              className="accent my-2"
-              disabled={!question.trim()}
-              onClick={() => askInbox(question)}
-            >
-              Ask inbox
-            </button>
-            {!current && summary}
-          </div>
+        {!!index.hits?.length && (
+          <AskResults askInbox={askInbox} summary={!current && summary} />
         )}
-
         <ConversationList
           email={email}
           busy={mailbox.operation.busy}

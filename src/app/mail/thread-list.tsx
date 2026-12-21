@@ -1,3 +1,4 @@
+import AskResults from "./ask-results";
 import { Inbox } from "lucide-react";
 import { last, name, type Thread } from "@/lib/mail";
 import { ListHeader } from "./panel-headers";
@@ -11,6 +12,8 @@ export default function ThreadList({
   folder,
   results,
   ask,
+  refresh,
+  more,
   find,
   menu,
   compose,
@@ -18,7 +21,9 @@ export default function ThreadList({
   selected?: string;
   open: (t: Thread) => void;
   folder: string;
-  ask: () => void;
+  ask: (question: string) => void;
+  refresh: () => void;
+  more?: () => void;
   results: ReturnType<typeof useGuestSearch>;
   find: () => void;
   menu: () => void;
@@ -31,17 +36,18 @@ export default function ThreadList({
         title={index.hits ? "Local results" : folder.replace(/^#/, "")}
         menu={menu}
         compose={compose}
-      >
-        <span className="chip">Guest mode</span>
-      </ListHeader>
+        refresh={refresh}
+        refreshTitle="Refresh sample mail"
+      />
       <SearchControls
-        guestAsk={ask}
+        guest
         search={search}
-        index={index}
+        index={{ ...index, older: !!more, more }}
         clear={reset}
         find={find}
       />
       <div className="message-list">
+        {!!index.hits?.length && <AskResults askInbox={ask} />}
         {!items.length && (
           <div className="empty">
             <Inbox />
@@ -74,7 +80,6 @@ export default function ThreadList({
               body={message.text || "Empty draft"}
               at={message.at}
               unread={t.unread}
-              star={t.star}
               draft={!!t.draft}
             />
           );

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   LogOut,
   Unplug,
@@ -21,9 +22,12 @@ export const folders = [
   ["ALL", "All mail", Mail],
 ] as const;
 
-type Props = Pick<Mailbox, "folder" | "go" | "labels" | "createLabel"> & {
+type Props = Pick<Mailbox, "folder" | "go"> & {
+  labels: { id: string; name: string }[];
+  createLabel: (name: string) => void | Promise<void>;
+  guestActions?: ReactNode;
   email: string;
-  logout: (disconnect?: boolean) => void;
+  logout?: (disconnect?: boolean) => void;
   back: () => void;
   compose: () => void;
 };
@@ -34,13 +38,14 @@ export default function Folders({
   createLabel,
   email,
   logout,
+  guestActions,
   back,
   compose,
 }: Props) {
   return (
     <aside className="sidebar panel">
       <SidebarHeader back={back} compose={compose} />
-      <nav aria-label="Gmail folders">
+      <nav aria-label={guestActions ? "Guest folders" : "Gmail folders"}>
         {folders.map(([id, label, Icon]) => (
           <button
             key={id}
@@ -64,20 +69,29 @@ export default function Folders({
             </span>
           </button>
         ))}
-        <NewLabel createLabel={createLabel} labels={labels} />
+        <NewLabel
+          title={guestActions ? "New guest label" : undefined}
+          createLabel={createLabel}
+          labels={labels}
+        />
       </nav>
       <div className="sidefoot">
         <p title={email} className="truncate px-3 font-medium">
           {email}
         </p>
-        <button onClick={() => logout()}>
-          <LogOut />
-          Sign out / switch
-        </button>
-        <button onClick={() => logout(true)}>
-          <Unplug />
-          Disconnect Google
-        </button>
+        {guestActions}
+        {logout && (
+          <>
+            <button onClick={() => logout()}>
+              <LogOut />
+              Sign out / switch
+            </button>
+            <button onClick={() => logout(true)}>
+              <Unplug />
+              Disconnect Google
+            </button>
+          </>
+        )}
         <ThemeToggle />
       </div>
     </aside>

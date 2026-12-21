@@ -4,9 +4,9 @@ import type { FilePart } from "@/lib/gmail/types";
 import { pool } from "@/lib/gmail/pool";
 import type { prepareEmail } from "@/lib/gmail/render";
 import { maxPartBytes } from "@/lib/gmail/message-content";
-export function shell(remote: boolean) {
+export function shell(remote: boolean, sample = false) {
   return `<!doctype html><html><head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data: ${remote ? "https:" : ""}; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data: ${remote ? (sample ? "'self'" : "https:") : ""}; form-action 'none'; base-uri 'none'">
     <meta name="referrer" content="no-referrer">
     <style>html{color-scheme:light;background:white;color:#202124;font:15px/1.5 Arial,sans-serif}
     html:root > body{display:flow-root;margin:0!important;padding:clamp(12px,2.5vw,18px)!important;box-sizing:border-box;overflow-wrap:anywhere}
@@ -22,7 +22,7 @@ const night = `
   html body blockquote {border-left-color:#b59aff!important}
 `;
 export function useMessageFrame(
-  api: Gmail,
+  api: Gmail | undefined,
   prepared: ReturnType<typeof prepareEmail> | null,
   plain: boolean,
   remote: boolean,
@@ -69,6 +69,7 @@ export function useMessageFrame(
     const files = new Map<FilePart, Promise<string>>();
     async function inline(part: FilePart) {
       if (
+        !api ||
         !part ||
         (part.size || 0) > maxPartBytes ||
         files.size >= 24 ||

@@ -1,37 +1,36 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { demoResult, findSources, highlights, type Result } from "@/lib/assist";
+import { demoResult, findSources, highlights } from "@/lib/assist";
 import type { Thread } from "@/lib/mail";
 import { Modal } from "@/components/ui/dialog";
 export default function AskAi({
   threads,
+  initialQuestion,
   open,
   close,
 }: {
   threads: Thread[];
+  initialQuestion: string;
   open: (t: Thread) => void;
   close: () => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [result, setResult] = useState<Result>();
-  const [sources, setSources] = useState<Thread[]>([]);
-
+  const [query, setQuery] = useState(initialQuestion);
+  const [submitted, setSubmitted] = useState(initialQuestion);
+  const sources = submitted ? findSources(threads, submitted) : [];
+  const result = !submitted
+    ? undefined
+    : sources.length
+      ? demoResult(
+          sources.map((t) => t.subject + "\n" + highlights(t)).join("\n\n"),
+        )
+      : {
+          source: "Local search",
+          text: "No matching messages. Try a sender, place or subject.",
+        };
   function ask(q: string) {
-    if (!q.trim()) return;
     setQuery(q);
-    const hits = findSources(threads, q);
-    setSources(hits);
-    if (!hits.length)
-      return setResult({
-        source: "Local search",
-        text: "No matching messages. Try a sender, place or subject.",
-      });
-    setResult(
-      demoResult(
-        hits.map((t) => t.subject + "\n" + highlights(t)).join("\n\n"),
-      ),
-    );
+    setSubmitted(q.trim());
   }
   return (
     <Modal

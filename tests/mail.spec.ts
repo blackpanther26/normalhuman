@@ -1,8 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
+async function guestTool(page: Page, action: string) {
+  await button(page, "Guest tools").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: action, exact: true })
+    .click();
+}
 const folder = (page: Page, f: string) =>
-  page.locator("nav button").filter({ hasText: f }).click();
+  ["Done", "Snoozed", "Trash"].includes(f)
+    ? guestTool(page, f)
+    : page.locator("nav button").filter({ hasText: f }).click();
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, exact: true });
 const launch = "Launch week schedule";
@@ -19,9 +28,12 @@ test("guest, filter, search and switch", async ({ page }) => {
   await expect(button(page, /Launch week/)).toHaveCount(0);
   await page.getByLabel("Search mail").fill("Kyoto train");
   await button(page, /Kyoto/).click();
-  await expect(page.getByText(/I booked the 8:40/).last()).toBeVisible();
+  await expect(
+    page.frameLocator("iframe").getByText(/I booked the 8:40/),
+  ).toBeVisible();
   await page.getByLabel("Search mail").fill("unfindable");
   await button(page, "Clear filters").click();
+  await button(page, "Exit / switch").click();
   await page.getByLabel("Guest account").selectOption("studio@example.org");
   await expect(heading(page, "Portrait session booking")).toBeVisible();
   await expect(button(page, /Launch week/)).toHaveCount(0);
@@ -44,7 +56,7 @@ test("archive, labels, star, trash, restore, reset", async ({ page }) => {
   await folder(page, "Priority");
   await expect(heading(page, launch)).toBeVisible();
   await expect(button(page, "Star")).toBeVisible();
-  await button(page, "Reset guest").click();
+  await guestTool(page, "Reset guest");
   await button(page, "Reset both accounts").click();
   await expect(button(page, "Unstar")).toBeVisible();
   await expect(page.locator("nav").getByText("Priority")).toHaveCount(0);
@@ -75,12 +87,14 @@ test("compose, autosave and send stay local", async ({ page }) => {
   await expect(page.getByLabel("Message body")).toHaveText("This is my draft");
   await button(page, "Simulate send").click();
   await expect(heading(page, "Sent")).toBeVisible();
-  await expect(page.locator("article")).toContainText("This is my draft");
+  await expect(
+    page.frameLocator("article iframe").locator("body"),
+  ).toContainText("This is my draft");
   await expect(page.locator("article")).toContainText("team@example.net");
   expect(calls).toEqual([]);
 });
 test("demo uses local rules for answers and replies", async ({ page }) => {
-  await button(page, "Ask your inbox").click();
+  await guestTool(page, "Ask your inbox");
   await button(page, "When is the launch walkthrough?").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Thursday at 10 AM");
@@ -103,7 +117,12 @@ test("demo uses local rules for answers and replies", async ({ page }) => {
   await button(page, "Insert at end").click();
   await button(page, "Simulate send").click();
   await expect(page.locator("article")).toHaveCount(3);
-  await expect(page.locator("article").last()).toContainText("questions");
+  const reply = page.locator("article").last();
+  await expect(reply.frameLocator("iframe").locator("body")).toContainText(
+    "questions",
+  );
+  await reply.getByRole("button", { name: "Plain text" }).click();
+  await expect(reply).toContainText("questions");
 });
 test("mobile folders, reader, editor and theme", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
@@ -184,7 +203,7 @@ test("a second browser has a fresh inbox", async ({
   }
 });
 test("no model, no matches and no network delivery route", async ({ page }) => {
-  await button(page, "Ask your inbox").click();
+  await guestTool(page, "Ask your inbox");
   await page.getByLabel("Question").fill("quokka");
   await button(page, "Ask").click();
   await expect(page.getByRole("dialog")).toContainText("No matching messages");
@@ -218,9 +237,9 @@ test("draft formatting, discard and local-only output", async ({ page }) => {
   await expect(page.getByLabel("Message body")).toBeFocused();
   await page.keyboard.type("Bold title");
   await button(page, "Simulate send").click();
-  await expect(page.locator("article .prose-mail strong")).toHaveText(
-    "Bold title",
-  );
+  await expect(
+    page.frameLocator("article iframe").locator("strong"),
+  ).toHaveText("Bold title");
   await button(page, "Reply").click();
   page.once("dialog", (d) => d.accept());
   await button(page, "Discard").click();
@@ -271,6 +290,7 @@ test("guest search uses local vectors and isolates sample accounts", async ({
       timeout: 10000,
     });
   }
+  await button(page, "Exit / switch").click();
   await page.getByLabel("Guest account").selectOption("studio@example.org");
   await expect(status).toContainText("2 indexed · 0 vectors");
   await expect(term).toHaveValue("");
@@ -302,6 +322,7 @@ test("a guest can create, apply and remove a label without changing the other ac
     .getByLabel("Manage labels")
     .selectOption({ label: "Remove Review" });
   await expect(page.getByText("This folder is empty")).toBeVisible();
+  await button(page, "Exit / switch").click();
   await page.getByLabel("Guest account").selectOption("studio@example.org");
   await expect(heading(page, "Portrait session booking")).toBeVisible();
   await expect(page.locator("nav").getByText("Review")).toHaveCount(0);
@@ -406,7 +427,7 @@ test("guest folder filtering and local answers survive a blocked worker", async 
   );
   await page.getByLabel("Search mail").fill("Kyoto");
   await expect(page.locator(".row")).toContainText("Our weekend in Kyoto");
-  await button(page, "Ask your inbox").click();
+  await guestTool(page, "Ask your inbox");
   await button(page, "Kyoto train").click();
   await expect(page.getByRole("dialog")).toContainText("8:40");
 });

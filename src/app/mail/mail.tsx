@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGuestSearch } from "./use-guest-search";
 import { Button } from "@/components/ui/button";
-import { seed } from "@/lib/sample-mail";
+import { seed, olderMail } from "@/lib/sample-mail";
 import { Commands, useShortcuts } from "./commands";
 import { useGuestWorkspace } from "./use-guest-workspace";
 import { blank, reply, type Thread } from "@/lib/mail";
@@ -23,6 +23,7 @@ function GuestMailbox({
   invalid,
   setInvalid,
   failed,
+  refresh,
 }: ReturnType<typeof useGuestWorkspace>) {
   const [folder, setFolder] = useState("Inbox");
   const threads = useMemo(
@@ -34,6 +35,8 @@ function GuestMailbox({
   const { items, search } = results;
   const [id, select] = useState<string>();
   const [view, setView] = useState<"menu" | "list" | "read">("list");
+  const [question, setQuestion] = useState("");
+  const [showImages, setShowImages] = useState(false);
   const [editing, setEditing] = useState("");
   const [notice, notify] = useState("");
   const current = items.find((t) => t.id === id) ?? items[0];
@@ -132,9 +135,11 @@ function GuestMailbox({
       folder={folder}
       go={go}
       compose={() => edit()}
-      reset={() => show("reset")}
       commands={commands}
     />
+  );
+  const hasOlder = !threads.some((t) =>
+    t.id.startsWith(data.account + "-archive-"),
   );
   const list = (
     <ThreadList
@@ -142,7 +147,26 @@ function GuestMailbox({
       open={open}
       folder={folder}
       results={results}
-      ask={() => show("ask")}
+      refresh={() => {
+        go(folder);
+        if (refresh()) notify("Sample mailbox refreshed");
+      }}
+      more={
+        hasOlder
+          ? () =>
+              setData((prev) => ({
+                ...prev,
+                threads: [
+                  ...prev.threads,
+                  ...olderMail(prev.account, Date.now()),
+                ],
+              }))
+          : undefined
+      }
+      ask={(value) => {
+        setQuestion(value);
+        show("ask");
+      }}
       find={() => {
         select(undefined);
         results.find();
@@ -155,6 +179,8 @@ function GuestMailbox({
     <ThreadDisplay
       key={current?.id}
       t={current}
+      showImages={showImages}
+      setShowImages={setShowImages}
       labels={labels}
       update={update}
       back={() => setView("list")}
@@ -188,9 +214,13 @@ function GuestMailbox({
       </div>
       {dialog === "commands" && (
         <Commands
+          reset={() => show("reset")}
           go={go}
           compose={() => edit()}
-          ask={() => show("ask")}
+          ask={() => {
+            setQuestion("");
+            show("ask");
+          }}
           close={() => show(undefined)}
         />
       )}
@@ -205,6 +235,7 @@ function GuestMailbox({
             onClick={() => {
               setData(seed(Date.now()));
               setInvalid(false);
+              setShowImages(false);
               go("Inbox");
               notify("Guest workspace reset");
             }}
@@ -215,7 +246,8 @@ function GuestMailbox({
       )}
       {dialog === "ask" && (
         <AskAi
-          threads={threads}
+          initialQuestion={question}
+          threads={question ? items : threads}
           open={(t) => open(t, true)}
           close={() => show(undefined)}
         />

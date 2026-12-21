@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Inbox as InboxIcon } from "lucide-react";
-import { date, time } from "@/app/mail/common";
+import MessageArticle from "@/app/mail/message-article";
 import { Button } from "@/components/ui/button";
 import type { Gmail } from "@/lib/gmail/api";
 import type { Mailbox } from "../mailbox/use-mailbox";
@@ -49,11 +49,13 @@ export default function Reader({
           </h2>
           {summary}
           {current.messages.map((m) => (
-            <article key={m.id} className="space-y-3 border-t py-5">
-              <strong>{m.from}</strong>
-              <small className="block text-muted-foreground">
-                To {m.to} {m.cc && " · Cc " + m.cc} · {date(m.at)} {time(m.at)}
-              </small>
+            <MessageArticle
+              key={m.id}
+              from={m.from}
+              to={m.to}
+              cc={m.cc}
+              at={m.at}
+            >
               <MessageBody
                 mail={m}
                 api={api}
@@ -82,7 +84,7 @@ export default function Reader({
                   Download {f.name}
                 </button>
               ))}
-            </article>
+            </MessageArticle>
           ))}
           <div className="flex flex-wrap items-center gap-3 pt-2 [&>button]:h-10 [&>button]:rounded-lg">
             {current.draftId ? (

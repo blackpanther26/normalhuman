@@ -9,7 +9,11 @@ import {
 } from "lucide-react";
 import { IconButton } from "@/app/mail/common";
 import type { Mailbox } from "../mailbox/use-mailbox";
-type Props = Pick<Mailbox, "current" | "labels" | "modify"> & {
+type Props = Pick<Mailbox, "modify"> & {
+  current?: { labels: string[]; draftId?: string };
+  labels: { id: string; name: string }[];
+  showing?: boolean;
+  guest?: boolean;
   back: () => void;
   summarize: () => void;
 };
@@ -19,6 +23,8 @@ export default function ThreadToolbar({
   modify,
   back,
   summarize,
+  guest,
+  showing,
 }: Props) {
   const inInbox = current?.labels.includes("INBOX");
   const unread = current?.labels.includes("UNREAD");
@@ -33,7 +39,13 @@ export default function ThreadToolbar({
       {current && !current.draftId && (
         <>
           <IconButton
-            title={inInbox ? "Archive" : "Move to inbox"}
+            title={
+              inInbox
+                ? guest
+                  ? "Archive to Done"
+                  : "Archive"
+                : "Move to inbox"
+            }
             action={() => modify("INBOX", !inInbox)}
           >
             {inInbox ? <Archive /> : <InboxIcon />}
@@ -45,7 +57,7 @@ export default function ThreadToolbar({
             {unread ? <MailOpen /> : <Mail />}
           </IconButton>
           <IconButton
-            title="Toggle star"
+            title={guest ? (starred ? "Unstar" : "Star") : "Toggle star"}
             action={() => modify("STARRED", !starred)}
           >
             <Star className={starred ? "fill-amber-400" : ""} />
@@ -55,7 +67,7 @@ export default function ThreadToolbar({
             selected={current.labels}
             toggle={(id) => modify(id, !current.labels.includes(id))}
           />
-          <SummaryButton summarize={summarize} />
+          <SummaryButton summarize={summarize} showing={showing} />
         </>
       )}
     </header>

@@ -1,4 +1,3 @@
-import { Star } from "lucide-react";
 import { Avatar, date } from "./common";
 
 type Props = {
@@ -11,7 +10,6 @@ type Props = {
   chosen: boolean;
   loading?: boolean;
   draft?: boolean;
-  star?: boolean;
   open: () => void;
 };
 
@@ -25,7 +23,6 @@ export default function ConversationRow({
   chosen,
   loading,
   draft,
-  star,
   open,
 }: Props) {
   const sender =
@@ -56,16 +53,8 @@ export default function ConversationRow({
             {at && date(at)}
           </small>
         </span>
-        <span className="flex items-center gap-2">
-          <span className="truncate font-medium" title={subject}>
-            {subject || "(No subject)"}
-          </span>
-          {star && (
-            <Star
-              aria-label="Starred"
-              className="ml-auto size-3.5 fill-amber-400 text-amber-500"
-            />
-          )}
+        <span className="block truncate font-medium" title={subject}>
+          {subject || "(No subject)"}
         </span>
         <span className="line-clamp-2 text-xs text-muted-foreground">
           {body

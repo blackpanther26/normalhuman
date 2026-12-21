@@ -13,20 +13,28 @@ type Props = {
   showImages: boolean;
   setShowImages: (show: boolean) => void;
 };
-function Formatted({
+export function Formatted({
   mail,
   api,
   html,
   showImages,
   setShowImages,
-}: Props & { html: string }) {
+}: Pick<Props, "showImages" | "setShowImages"> & {
+  html: string;
+  mail: Pick<Mail, "text" | "files">;
+  api?: Gmail;
+}) {
   const prepared = useMemo(() => {
     try {
-      return prepareEmail(html, mail.files);
+      const content = prepareEmail(html, mail.files);
+      if (!api && content) {
+        content.images = content.images.map(() => ({ urls: ["/gold.svg"] }));
+      }
+      return content;
     } catch {
       return null;
     }
-  }, [html, mail.files]);
+  }, [api, html, mail.files]);
   const [plain, setPlain] = useState(false);
   const [once, setOnce] = useState(false);
   const remote = showImages || once;
@@ -119,7 +127,7 @@ function Formatted({
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           referrerPolicy="no-referrer"
           className="block w-full rounded-xl border bg-background"
-          srcDoc={shell(remote)}
+          srcDoc={shell(remote, !api)}
           ref={ref}
           onLoad={() => markReady((v) => v + 1)}
         />
@@ -127,7 +135,7 @@ function Formatted({
     </div>
   );
 }
-function Text({ mail }: { mail: Mail }) {
+function Text({ mail }: { mail: Pick<Mail, "text"> }) {
   return <p className="whitespace-pre-wrap leading-relaxed">{mail.text}</p>;
 }
 export default function MessageBody(props: Props) {

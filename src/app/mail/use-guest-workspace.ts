@@ -41,5 +41,15 @@ export function useGuestWorkspace() {
     const timer = setInterval(() => setData(awaken), 15000);
     return () => clearInterval(timer);
   }, []);
-  return { data, setData, failed, invalid, setInvalid };
+  function refresh() {
+    if (failed || invalid) return false;
+    const saved = load();
+    if (saved.invalid) {
+      setInvalid(true);
+      return false;
+    }
+    setData(awaken(saved.data));
+    return true;
+  }
+  return { data, setData, failed, invalid, setInvalid, refresh };
 }
